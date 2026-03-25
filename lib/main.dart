@@ -23,3 +23,26 @@ void main() async {
   // ANDROID ALARM MANAGER INIT (For persistent system-level alarms)
   await AndroidAlarmManager.initialize();
 
+  // NOTIFICATION INIT
+  await NotificationService.instance.initNotification();
+
+  // RESCHEDULE ALARMS ON APP STARTUP
+  await _rescheduleAlarmsOnStartup();
+
+  runApp(const MediAdhereApp());
+}
+
+// RESCHEDULE ALL ALARMS FROM DATABASE ON APP STARTUP
+Future<void> _rescheduleAlarmsOnStartup() async {
+  try {
+    print("═══ RESCHEDULING ALARMS ON STARTUP ═══");
+
+    final medicines = await DatabaseHelper.instance.getMedicines();
+
+    if (medicines.isEmpty) {
+      print("No medicines found in database");
+      return;
+    }
+
+    int totalAlarmsScheduled = 0;
+
