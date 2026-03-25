@@ -101,3 +101,101 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  // GET NEXT UPCOMING MEDICINE
+  Map<String, dynamic>? getNextMedicine() {
+    if (todaySchedule.isEmpty) {
+      return null;
+    }
+
+    final now = DateTime.now();
+    print(
+      "CURRENT TIME: ${now.hour}:${now.minute} (${now.hour}:${now.minute.toString().padLeft(2, '0')})",
+    );
+
+    // FIND UPCOMING MEDICINE
+    for (var medicine in todaySchedule) {
+      final medicineTime = parseTime(medicine['time']);
+
+      print(
+        "Medicine: ${medicine['name']} at ${medicine['time']} -> Parsed: ${medicineTime.hour}:${medicineTime.minute.toString().padLeft(2, '0')} - After now? ${medicineTime.isAfter(now)}",
+      );
+
+      if (medicineTime.isAfter(now)) {
+        print(
+          "NEXT MEDICINE FOUND: ${medicine['name']} at ${medicine['time']}",
+        );
+        return medicine;
+      }
+    }
+
+    // IF ALL MEDICINES ARE OVER
+    print("NO UPCOMING MEDICINES TODAY");
+    return null;
+  }
+
+  // GET TIME REMAINING UNTIL NEXT MEDICINE
+  String getTimeRemaining(String medicineTime) {
+    final now = DateTime.now();
+    final nextTime = parseTime(medicineTime);
+
+    final difference = nextTime.difference(now);
+
+    if (difference.isNegative) {
+      return 'Overdue';
+    }
+
+    final hours = difference.inHours;
+    final minutes = difference.inMinutes % 60;
+
+    if (hours == 0) {
+      return 'In $minutes min';
+    } else {
+      return 'In $hours h ${minutes} min';
+    }
+  }
+
+  // FETCH MEDICINES
+  Future<void> fetchMedicines() async {
+    try {
+      final data = await DatabaseHelper.instance.getMedicines();
+
+      List<Map<String, dynamic>> schedule = [];
+
+      // CREATE FLAT SCHEDULE
+      for (var medicine in data) {
+        List<String> times = medicine['times']
+            .toString()
+            .split(',')
+            .map((e) => e.trim())
+            .toList();
+
+        for (var time in times) {
+          if (time.isEmpty) continue;
+
+          schedule.add({
+            'id': medicine['id'],
+            'name': medicine['name'],
+            'dosage': medicine['dosage'],
+            'time': time,
+            'notes': medicine['notes'],
+            'frequency': medicine['frequency'],
+          });
+        }
+      }
+
+      // SORT BY TIME - NOW HANDLED BY SQLite ORDER BY
+      // schedule.sort((a, b) {
+      //   final timeA = parseTime(a['time']);
+      //   final timeB = parseTime(b['time']);
+      //   return timeA.compareTo(timeB);
+      // });
+
+      setState(() {
+        medicines = data;
+        todaySchedule = schedule;
+      });
+    } catch (e) {
+      print("ERROR FETCHING MEDICINES: $e");
+    }
+  }
+
