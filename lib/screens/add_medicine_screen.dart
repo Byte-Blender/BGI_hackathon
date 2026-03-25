@@ -159,3 +159,90 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     super.dispose();
   }
 
+  // DATE PICKER
+  Future<void> pickDate() async {
+    DateTime? pickedDate = await showDatePicker(
+      context: context,
+
+      initialDate: selectedDate,
+
+      firstDate: DateTime(2024),
+
+      lastDate: DateTime(2030),
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        selectedDate = pickedDate;
+      });
+    }
+  }
+
+  Future<void> _loadAvailableCompartments() async {
+    try {
+      final currentMedicineId = widget.medicine?['id'] as int?;
+      final compartments = await DatabaseHelper.instance
+          .getAvailableCompartments(excludingMedicineId: currentMedicineId);
+
+      if (!mounted) return;
+
+      setState(() {
+        availableCompartments = compartments;
+        loadingCompartments = false;
+
+        final currentCompartment =
+            int.tryParse(
+              widget.medicine?['compartmentNumber']?.toString() ?? '',
+            ) ??
+            0;
+        final hasStoredCompartment =
+            currentCompartment >= 1 && currentCompartment <= 6;
+
+        if (isEdit && hasStoredCompartment) {
+          addToPillBox = true;
+          selectedCompartmentNumber = currentCompartment;
+          if (!availableCompartments.contains(currentCompartment)) {
+            availableCompartments = [
+              currentCompartment,
+              ...availableCompartments,
+            ].toSet().toList()..sort();
+          }
+        } else if (availableCompartments.isNotEmpty) {
+          selectedCompartmentNumber = availableCompartments.first;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loadingCompartments = false;
+        availableCompartments = [1, 2, 3, 4, 5, 6];
+      });
+    }
+  }
+
+  // CONVERT 12-HOUR TIME TO 24-HOUR FORMAT
+  String convertTo24Hour(String time12) {
+    try {
+      final parts = time12.trim().split(' ');
+      if (parts.length < 2) return time12;
+
+      final timePart = parts[0];
+      final period = parts[1].trim().toUpperCase();
+      final timeParts = timePart.split(':');
+
+      int hour = int.parse(timeParts[0]);
+      int minute = int.parse(timeParts[1]);
+
+      if (period == 'PM' && hour != 12) {
+        hour += 12;
+      }
+      if (period == 'AM' && hour == 12) {
+        hour = 0;
+      }
+
+      return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    } catch (e) {
+      return time12;
+    }
+  }
+
