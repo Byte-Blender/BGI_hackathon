@@ -128,3 +128,28 @@ class DatabaseHelper {
     return safeMedicine;
   }
 
+  // INSERT MEDICINE (Local + Cloud Sync)
+  Future<int> insertMedicine(Map<String, dynamic> medicine) async {
+    final db = await instance.database;
+
+    final safeMedicine = _normalizeMedicine(medicine);
+
+    try {
+      print("DEBUG: Inserting into local DB:");
+      safeMedicine.forEach(
+        (k, v) => print("  $k: $v (type: ${v.runtimeType})"),
+      );
+
+      final id = await db.insert('medicines', safeMedicine);
+
+      // Sync to cloud with the assigned ID (use the safe map)
+      safeMedicine['id'] = id;
+      await CloudSyncService.instance.syncMedicine(safeMedicine);
+
+      return id;
+    } catch (e, st) {
+      print("ERROR during DB insert: $e\n$st");
+      rethrow;
+    }
+  }
+
