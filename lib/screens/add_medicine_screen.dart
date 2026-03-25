@@ -75,3 +75,87 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         return alarmDateTime;
       }
 
+      // Handle old 12-hour format for backwards compatibility
+      final parts = cleaned.split(' ');
+      final hm = parts[0].split(':');
+
+      int hour = int.parse(hm[0]);
+      int minute = int.parse(hm[1]);
+      final period = parts[1];
+
+      if (period == 'PM' && hour != 12) {
+        hour += 12;
+      }
+
+      if (period == 'AM' && hour == 12) {
+        hour = 0;
+      }
+
+      DateTime alarmDateTime = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      );
+
+      // If the time has already passed today, set it for tomorrow
+      if (alarmDateTime.isBefore(now)) {
+        alarmDateTime = alarmDateTime.add(const Duration(days: 1));
+      }
+
+      return alarmDateTime;
+    } catch (e) {
+      print("TIME PARSE ERROR: $e");
+      return now.add(const Duration(minutes: 1));
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.medicine != null) {
+      isEdit = true;
+
+      medicineController.text = widget.medicine!['name'];
+
+      dosageController.text = widget.medicine!['dosage'];
+
+      notesController.text = widget.medicine!['notes'];
+
+      frequency = widget.medicine!['frequency'];
+
+      medicineController.text = widget.medicine!['name']?.toString() ?? '';
+
+      dosageController.text = widget.medicine!['dosage']?.toString() ?? '';
+
+      notesController.text = widget.medicine!['notes']?.toString() ?? '';
+
+      frequency = widget.medicine!['frequency']?.toString() ?? frequency;
+
+      medicineTimes = widget.medicine!['times'].toString().split(',');
+
+      // If the stored frequency isn't one of the built-ins, treat it as Custom
+      final freq = widget.medicine!['frequency']?.toString() ?? '';
+      if (freq.trim().toLowerCase().startsWith('custom')) {
+        frequency = 'Custom';
+        customCountController.text = medicineTimes.length.toString();
+      }
+    } else {
+      // CREATE DEFAULT TIME SLOTS
+      updateTimeSlots(frequency);
+    }
+
+    _loadAvailableCompartments();
+  }
+
+  @override
+  void dispose() {
+    medicineController.dispose();
+    dosageController.dispose();
+    notesController.dispose();
+    customCountController.dispose();
+    super.dispose();
+  }
+
