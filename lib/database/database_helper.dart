@@ -70,3 +70,61 @@ class DatabaseHelper {
     ''');
   }
 
+  // MIGRATE EXISTING TABLE
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        "ALTER TABLE medicines ADD COLUMN compartmentNumber INTEGER NOT NULL DEFAULT 0",
+      );
+      await db.execute(
+        "ALTER TABLE medicines ADD COLUMN takenStatus TEXT NOT NULL DEFAULT 'not taken'",
+      );
+      await db.execute(
+        "ALTER TABLE medicines ADD COLUMN snoozeCount INTEGER NOT NULL DEFAULT 0",
+      );
+    }
+
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS medicine_history (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          medicineId INTEGER NOT NULL,
+          medicineName TEXT NOT NULL,
+          dosage TEXT NOT NULL,
+          compartmentNumber INTEGER NOT NULL DEFAULT 0,
+          scheduledDateTime TEXT NOT NULL,
+          actionDateTime TEXT NOT NULL,
+          status TEXT NOT NULL,
+          snoozeCount INTEGER NOT NULL DEFAULT 0,
+          notes TEXT DEFAULT ''
+        )
+      ''');
+    }
+  }
+
+  Map<String, dynamic> _normalizeMedicine(
+    Map<String, dynamic> medicine, {
+    int? id,
+  }) {
+    final safeMedicine = Map<String, dynamic>.from(medicine);
+    if (id != null) {
+      safeMedicine['id'] = id;
+    }
+
+    safeMedicine['name'] = safeMedicine['name']?.toString() ?? '';
+    safeMedicine['dosage'] = safeMedicine['dosage']?.toString() ?? '';
+    safeMedicine['frequency'] = safeMedicine['frequency']?.toString() ?? '';
+    safeMedicine['times'] = safeMedicine['times']?.toString() ?? '';
+    safeMedicine['notes'] = safeMedicine['notes']?.toString() ?? '';
+    safeMedicine['compartmentNumber'] =
+        int.tryParse(safeMedicine['compartmentNumber']?.toString() ?? '') ?? 0;
+    safeMedicine['takenStatus'] =
+        safeMedicine['takenStatus']?.toString().trim().isNotEmpty == true
+        ? safeMedicine['takenStatus'].toString()
+        : 'not taken';
+    safeMedicine['snoozeCount'] =
+        int.tryParse(safeMedicine['snoozeCount']?.toString() ?? '') ?? 0;
+
+    return safeMedicine;
+  }
+
