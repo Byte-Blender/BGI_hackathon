@@ -246,3 +246,62 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     }
   }
 
+  // CONVERT 24-HOUR TIME TO 12-HOUR FORMAT FOR DISPLAY
+  String convertTo12Hour(String time24) {
+    try {
+      final parts = time24.split(':');
+      int hour = int.parse(parts[0]);
+      final minute = parts[1];
+
+      String period = 'AM';
+      if (hour >= 12) {
+        period = 'PM';
+        if (hour > 12) {
+          hour -= 12;
+        }
+      }
+      if (hour == 0) {
+        hour = 12;
+      }
+
+      return '$hour:$minute $period';
+    } catch (e) {
+      return time24;
+    }
+  }
+
+  // TIME PICKER
+  Future<void> addTime() async {
+    TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+
+      initialTime: TimeOfDay.now(),
+    );
+
+    if (pickedTime != null) {
+      final time12Format = pickedTime.format(context);
+      final time24Format = convertTo24Hour(time12Format);
+
+      setState(() {
+        medicineTimes.add(time24Format);
+      });
+    }
+  }
+
+  // UPDATE TIME SLOTS BASED ON FREQUENCY
+  void updateTimeSlots(String selectedFrequency) {
+    int requiredSlots = 1;
+
+    if (selectedFrequency == "Once a day") {
+      requiredSlots = 1;
+    } else if (selectedFrequency == "Twice a day") {
+      requiredSlots = 2;
+    } else if (selectedFrequency == "Three times a day") {
+      requiredSlots = 3;
+    } else if (selectedFrequency == "Weekly") {
+      requiredSlots = 1;
+    }
+
+    updateTimeSlotsForCount(requiredSlots);
+  }
+
