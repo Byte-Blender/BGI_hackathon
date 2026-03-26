@@ -199,3 +199,92 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  @override
+  void initState() {
+    super.initState();
+    fetchMedicines();
+    _historyFuture = DatabaseHelper.instance.getMedicineHistory();
+
+    // Refresh UI every 30 seconds to update next medicine display
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        setState(() {});
+        if (_currentIndex == 2 || _currentIndex == 3) {
+          fetchHistory();
+        }
+      }
+    });
+  }
+
+  Future<void> fetchHistory() async {
+    setState(() {
+      _historyFuture = _loadHistoryWithCloudFallback();
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> _loadHistoryWithCloudFallback() async {
+    final localHistory = await DatabaseHelper.instance.getMedicineHistory();
+    if (localHistory.isNotEmpty) {
+      return localHistory;
+    }
+
+    return await CloudSyncService.instance.getMedicineHistoryFromCloud();
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FA),
+      body: _buildCurrentScreen(),
+      floatingActionButton: _currentIndex == 0
+          ? FloatingActionButton(
+              backgroundColor: const Color(0xFF11B5AE),
+              child: const Icon(Icons.add, color: Colors.white, size: 30),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AddMedicineScreen(),
+                  ),
+                );
+                fetchMedicines();
+              },
+            )
+          : null,
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        selectedItemColor: const Color(0xFF11B5AE),
+        unselectedItemColor: Colors.grey,
+        type: BottomNavigationBarType.fixed,
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+
+          if (index == 2 || index == 3) {
+            fetchHistory();
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.medication),
+            label: "Medicines",
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.history), label: "History"),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.bar_chart),
+            label: "Reports",
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+        ],
+      ),
+    );
+  }
+
