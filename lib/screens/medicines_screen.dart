@@ -87,3 +87,30 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
     }
   }
 
+  String formatTimeForDisplay(String time24) {
+    try {
+      if (time24.contains('AM') || time24.contains('PM')) {
+        return time24;
+      }
+
+      final parts = time24.split(':');
+      int hour = int.parse(parts[0]);
+      final minute = parts[1];
+
+      String period = 'AM';
+      if (hour >= 12) {
+        period = 'PM';
+        if (hour > 12) {
+          hour -= 12;
+        }
+      }
+      if (hour == 0) {
+        hour = 12;
+      }
+
+      return '$hour:$minute $period';
+    } catch (e) {
+      return time24;
+    }
+  }
+
