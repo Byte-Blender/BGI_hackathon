@@ -153,3 +153,66 @@ class DatabaseHelper {
     }
   }
 
+  // UPDATE MEDICINE (Local + Cloud Sync)
+  Future<int> updateMedicine(int id, Map<String, dynamic> medicine) async {
+    final db = await instance.database;
+
+    final safeMedicine = _normalizeMedicine(medicine, id: id);
+
+    try {
+      print("DEBUG: Updating local DB id=$id with:");
+      safeMedicine.forEach(
+        (k, v) => print("  $k: $v (type: ${v.runtimeType})"),
+      );
+
+      final result = await db.update(
+        'medicines',
+        safeMedicine,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+
+      // Sync to cloud using the safe map
+      await CloudSyncService.instance.syncMedicine(safeMedicine);
+
+      return result;
+    } catch (e, st) {
+      print("ERROR during DB update: $e\n$st");
+      rethrow;
+    }
+  }
+
+  // GET ALL MEDICINES
+  Future<List<Map<String, dynamic>>> getMedicines() async {
+    final db = await instance.database;
+
+    return await db.query('medicines', orderBy: 'times ASC');
+  }
+
+  Future<List<int>> getAvailableCompartments({int? excludingMedicineId}) async {
+    final medicines = await getMedicines();
+    final occupied = <int>{};
+
+    for (final medicine in medicines) {
+      final medicineId = medicine['id'] as int?;
+      if (excludingMedicineId != null && medicineId == excludingMedicineId) {
+        continue;
+      }
+
+      final compartment =
+          int.tryParse(medicine['compartmentNumber']?.toString() ?? '') ?? 0;
+      if (compartment >= 1 && compartment <= 6) {
+        occupied.add(compartment);
+      }
+    }
+
+    return [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+    ].where((compartment) => !occupied.contains(compartment)).toList();
+  }
+
