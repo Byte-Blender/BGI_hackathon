@@ -216,3 +216,37 @@ class DatabaseHelper {
     ].where((compartment) => !occupied.contains(compartment)).toList();
   }
 
+  Future<Map<String, dynamic>?> getMedicineByAlarmId(int alarmId) async {
+    final medicines = await getMedicines();
+
+    for (final medicine in medicines) {
+      final medicineId = medicine['id'] as int?;
+      if (medicineId == null) continue;
+
+      final times = medicine['times']
+          .toString()
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      for (int i = 0; i < times.length; i++) {
+        if (medicineId * 1000 + i == alarmId) {
+          return medicine;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> markMedicinePendingForAlarmId(int alarmId) async {
+    final medicine = await getMedicineByAlarmId(alarmId);
+    if (medicine == null) return;
+
+    final id = medicine['id'] as int;
+    final updatedMedicine = Map<String, dynamic>.from(medicine)
+      ..['takenStatus'] = 'not taken'
+      ..['snoozeCount'] = 0;
+    await updateMedicine(id, updatedMedicine);
+  }
+
