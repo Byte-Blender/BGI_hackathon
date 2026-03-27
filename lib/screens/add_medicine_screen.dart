@@ -305,3 +305,91 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     updateTimeSlotsForCount(requiredSlots);
   }
 
+  // Update time slots by explicit count (used for Custom)
+  void updateTimeSlotsForCount(int requiredSlots) {
+    if (requiredSlots < 1) requiredSlots = 1;
+    if (requiredSlots > 50) requiredSlots = 50;
+
+    List<String> updatedTimes = List.from(medicineTimes);
+
+    while (updatedTimes.length < requiredSlots) {
+      updatedTimes.add("Select Time");
+    }
+
+    while (updatedTimes.length > requiredSlots) {
+      updatedTimes.removeLast();
+    }
+
+    setState(() {
+      medicineTimes = updatedTimes;
+    });
+  }
+
+  // SAVE MEDICINE
+  Future<void> saveMedicine() async {
+    if (medicineController.text.isEmpty || dosageController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please fill all required fields")),
+      );
+
+      return;
+    }
+
+    // VALIDATE ALL TIMINGS SELECTED
+    if (medicineTimes.contains("Select Time")) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please select all medicine times")),
+      );
+      return;
+    }
+
+    if (addToPillBox) {
+      if (availableCompartments.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("No free pill box compartments available"),
+          ),
+        );
+        return;
+      }
+
+      if (selectedCompartmentNumber == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please select a compartment number")),
+        );
+        return;
+      }
+    }
+
+    final medicineData = {
+      'name': medicineController.text,
+      'dosage': dosageController.text,
+      'frequency': frequency,
+      'times': medicineTimes.join(','),
+      'notes': notesController.text,
+      'compartmentNumber': addToPillBox ? (selectedCompartmentNumber ?? 0) : 0,
+      'takenStatus': 'not taken',
+      'snoozeCount': 0,
+    };
+    // Debug: print medicine data types to help diagnose type errors
+    try {
+      print("DEBUG: Preparing to save medicine with data:");
+      medicineData.forEach(
+        (k, v) => print("  $k: $v (type: ${v.runtimeType})"),
+      );
+
+      // Also print current widget.medicine id when editing
+      if (isEdit) {
+        print(
+          "DEBUG: Editing existing medicine id=${widget.medicine?['id']} (type: ${widget.medicine?['id']?.runtimeType})",
+        );
+      }
+
+      // Proceed with save
+      if (isEdit) {
+        // UPDATE EXISTING MEDICINE
+        await DatabaseHelper.instance.updateMedicine(
+          widget.medicine!['id'],
+          medicineData,
+        );
+
