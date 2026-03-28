@@ -114,3 +114,86 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FA),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: const Color(0xFF11B5AE),
+        title: const Text(
+          'My Medicines',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: isLoading
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF11B5AE)),
+              ),
+            )
+          : medicines.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.medication, size: 80, color: Colors.grey.shade300),
+                  const SizedBox(height: 20),
+                  Text(
+                    "No Medicines Added",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    "Start by adding your first medicine",
+                    style: TextStyle(fontSize: 16, color: Colors.grey.shade500),
+                  ),
+                  const SizedBox(height: 30),
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AddMedicineScreen(),
+                        ),
+                      );
+                      fetchMedicines();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF11B5AE),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 30,
+                        vertical: 15,
+                      ),
+                    ),
+                    icon: const Icon(Icons.add),
+                    label: const Text(
+                      "Add Medicine",
+                      style: TextStyle(fontSize: 16),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: fetchMedicines,
+              child: ListView.builder(
+                padding: const EdgeInsets.all(15),
+                itemCount: medicines.length,
+                itemBuilder: (context, index) {
+                  final medicine = medicines[index];
+                  final times = medicine['times']
+                      .toString()
+                      .split(',')
+                      .map((e) => e.trim())
+                      .toList();
+
