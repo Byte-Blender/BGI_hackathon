@@ -46,3 +46,26 @@ Future<void> _rescheduleAlarmsOnStartup() async {
 
     int totalAlarmsScheduled = 0;
 
+    for (var medicine in medicines) {
+      final List<String> times = medicine['times']
+          .toString()
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      for (int i = 0; i < times.length; i++) {
+        try {
+          final alarmTime = _parseTime(times[i]);
+          final now = DateTime.now();
+
+          // Only schedule if time is in the future
+          if (alarmTime.isAfter(now)) {
+            final alarmId = medicine['id'] * 1000 + i;
+
+            await AlarmService.instance.setAlarm(
+              id: alarmId,
+              title: 'Medicine Reminder',
+              body: '${medicine['name']} - ${medicine['dosage']}',
+              alarmTime: alarmTime,
+            );
+
