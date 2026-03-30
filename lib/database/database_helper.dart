@@ -283,3 +283,48 @@ class DatabaseHelper {
     return currentCount + 1;
   }
 
+  Future<Map<String, dynamic>?> getMedicineAndTimeByAlarmId(int alarmId) async {
+    final medicines = await getMedicines();
+
+    for (final medicine in medicines) {
+      final medicineId = medicine['id'] as int?;
+      if (medicineId == null) continue;
+
+      final times = medicine['times']
+          .toString()
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      for (int i = 0; i < times.length; i++) {
+        if (medicineId * 1000 + i == alarmId) {
+          return {'medicine': medicine, 'time': times[i], 'timeIndex': i};
+        }
+      }
+    }
+
+    return null;
+  }
+
+  Future<int> insertMedicineHistory(Map<String, dynamic> history) async {
+    final db = await instance.database;
+
+    final safeHistory = Map<String, dynamic>.from(history);
+    safeHistory['medicineId'] =
+        int.tryParse(safeHistory['medicineId']?.toString() ?? '') ?? 0;
+    safeHistory['medicineName'] = safeHistory['medicineName']?.toString() ?? '';
+    safeHistory['dosage'] = safeHistory['dosage']?.toString() ?? '';
+    safeHistory['compartmentNumber'] =
+        int.tryParse(safeHistory['compartmentNumber']?.toString() ?? '') ?? 0;
+    safeHistory['scheduledDateTime'] =
+        safeHistory['scheduledDateTime']?.toString() ?? '';
+    safeHistory['actionDateTime'] =
+        safeHistory['actionDateTime']?.toString() ?? '';
+    safeHistory['status'] = safeHistory['status']?.toString() ?? 'not taken';
+    safeHistory['snoozeCount'] =
+        int.tryParse(safeHistory['snoozeCount']?.toString() ?? '') ?? 0;
+    safeHistory['notes'] = safeHistory['notes']?.toString() ?? '';
+
+    return await db.insert('medicine_history', safeHistory);
+  }
+
