@@ -250,3 +250,36 @@ class DatabaseHelper {
     await updateMedicine(id, updatedMedicine);
   }
 
+  Future<void> markMedicineTakenForAlarmId(int alarmId) async {
+    final medicine = await getMedicineByAlarmId(alarmId);
+    if (medicine == null) return;
+
+    final id = medicine['id'] as int;
+    final updatedMedicine = Map<String, dynamic>.from(medicine)
+      ..['takenStatus'] = 'taken';
+    await updateMedicine(id, updatedMedicine);
+  }
+
+  Future<void> markMedicineNotTakenForAlarmId(int alarmId) async {
+    final medicine = await getMedicineByAlarmId(alarmId);
+    if (medicine == null) return;
+
+    final id = medicine['id'] as int;
+    final updatedMedicine = Map<String, dynamic>.from(medicine)
+      ..['takenStatus'] = 'not taken';
+    await updateMedicine(id, updatedMedicine);
+  }
+
+  Future<int> incrementSnoozeCountForAlarmId(int alarmId) async {
+    final medicine = await getMedicineByAlarmId(alarmId);
+    if (medicine == null) return 0;
+
+    final id = medicine['id'] as int;
+    final currentCount =
+        int.tryParse(medicine['snoozeCount']?.toString() ?? '') ?? 0;
+    final updatedMedicine = Map<String, dynamic>.from(medicine)
+      ..['snoozeCount'] = currentCount + 1;
+    await updateMedicine(id, updatedMedicine);
+    return currentCount + 1;
+  }
+
