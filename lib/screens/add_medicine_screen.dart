@@ -393,3 +393,60 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
           medicineData,
         );
 
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Medicine updated successfully!"),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        // INSERT NEW MEDICINE
+        try {
+          final insertedId = await DatabaseHelper.instance.insertMedicine(
+            medicineData,
+          );
+
+          // SET ALARMS FOR EACH MEDICINE TIME
+          for (int i = 0; i < medicineTimes.length; i++) {
+            final alarmTime = parseTime(medicineTimes[i]);
+            final alarmId = insertedId * 1000 + i;
+            final displayTime = convertTo12Hour(medicineTimes[i]);
+
+            await AlarmService.instance.setAlarm(
+              id: alarmId,
+              title: 'Medicine Reminder',
+              body: '${medicineController.text} - ${dosageController.text}',
+              alarmTime: alarmTime,
+            );
+
+            print("ALARM SET FOR: $displayTime AT $alarmTime");
+          }
+        } catch (e, st) {
+          print("ERROR inserting medicine: $e\n$st");
+          rethrow;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Medicine added successfully!"),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+
+      // Clear Fields
+      medicineController.clear();
+      dosageController.clear();
+      notesController.clear();
+
+      // Go Back
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+      );
+    }
+  }
+
