@@ -197,3 +197,71 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                       .map((e) => e.trim())
                       .toList();
 
+                  return MedicineCard(
+                    medicine: medicine,
+                    times: times,
+                    formatTimeForDisplay: formatTimeForDisplay,
+                    onEdit: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              AddMedicineScreen(medicine: medicine),
+                        ),
+                      );
+                      fetchMedicines();
+                    },
+                    onDelete: () => deleteMedicine(medicine['id']),
+                  );
+                },
+              ),
+            ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF11B5AE),
+        child: const Icon(Icons.add, color: Colors.white, size: 28),
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AddMedicineScreen()),
+          );
+          fetchMedicines();
+        },
+      ),
+    );
+  }
+}
+
+class MedicineCard extends StatefulWidget {
+  final Map<String, dynamic> medicine;
+  final List<String> times;
+  final Function(String) formatTimeForDisplay;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const MedicineCard({
+    super.key,
+    required this.medicine,
+    required this.times,
+    required this.formatTimeForDisplay,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  State<MedicineCard> createState() => _MedicineCardState();
+}
+
+class _MedicineCardState extends State<MedicineCard>
+    with SingleTickerProviderStateMixin {
+  bool isExpanded = false;
+  late AnimationController _animationController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+  }
+
