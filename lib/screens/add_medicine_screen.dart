@@ -450,3 +450,100 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+
+        elevation: 0,
+
+        title: Text(
+          isEdit ? "Edit Medicine" : "Add Medicine",
+          style: const TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        iconTheme: const IconThemeData(color: Colors.black),
+      ),
+
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+            // PHOTO SECTION
+            Center(
+              child: Column(
+                children: [
+                  Container(
+                    height: 120,
+                    width: 120,
+
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F8F7),
+
+                      shape: BoxShape.circle,
+
+                      border: Border.all(
+                        color: const Color(0xFF11B5AE),
+                        width: 2,
+                      ),
+                    ),
+
+                    child: const Icon(
+                      Icons.camera_alt,
+                      size: 45,
+                      color: Color(0xFF11B5AE),
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  const Text("Add Photo", style: TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            // MEDICINE NAME
+            const Text(
+              "Medicine Name",
+
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+
+            const SizedBox(height: 10),
+
+            TextField(
+              controller: medicineController,
+
+              decoration: InputDecoration(
+                hintText: "Paracetamol 500mg",
+
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // DOSAGE
+            const Text("Dosage", style: TextStyle(fontWeight: FontWeight.w600)),
+
+            const SizedBox(height: 10),
+
+            TextField(
+              controller: dosageController,
+
+              decoration: InputDecoration(
+                hintText: "1 Tablet",
+
