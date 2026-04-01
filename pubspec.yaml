@@ -36,6 +36,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   sqflite: ^2.4.2+1
   path: ^1.9.1
+  alarm: ^5.2.1
+  android_alarm_manager_plus: ^5.0.0
+  flutter_local_notifications: ^21.0.0
+  shared_preferences: ^2.2.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
