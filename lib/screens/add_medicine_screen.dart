@@ -547,3 +547,66 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               decoration: InputDecoration(
                 hintText: "1 Tablet",
 
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // FREQUENCY
+            const Text(
+              "Frequency",
+
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+
+            const SizedBox(height: 10),
+
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey),
+
+                borderRadius: BorderRadius.circular(15),
+              ),
+
+              child: DropdownButton(
+                value: frequency,
+
+                isExpanded: true,
+
+                underline: const SizedBox(),
+
+                items:
+                    [
+                      "Once a day",
+                      "Twice a day",
+                      "Three times a day",
+                      "Weekly",
+                      "Custom",
+                    ].map((item) {
+                      return DropdownMenuItem(value: item, child: Text(item));
+                    }).toList(),
+
+                onChanged: (value) {
+                  setState(() {
+                    frequency = value!;
+                  });
+
+                  if (value == 'Custom') {
+                    // If switching to Custom, initialize count to existing times length (or 1)
+                    final currentCount = medicineTimes.isNotEmpty
+                        ? medicineTimes.length
+                        : 1;
+                    customCountController.text = currentCount.toString();
+                    updateTimeSlotsForCount(currentCount);
+                  } else {
+                    updateTimeSlots(value!);
+                  }
+                },
+              ),
+            ),
+
