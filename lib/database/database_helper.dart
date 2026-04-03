@@ -373,3 +373,35 @@ class DatabaseHelper {
         ).toIso8601String();
       }
 
+      final parts = cleaned.split(' ');
+      if (parts.length < 2) return now.toIso8601String();
+
+      final hm = parts[0].split(':');
+      var hour = int.parse(hm[0]);
+      final minute = int.parse(hm[1]);
+      final period = parts[1].trim();
+
+      if (period == 'PM' && hour != 12) hour += 12;
+      if (period == 'AM' && hour == 12) hour = 0;
+
+      return DateTime(
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      ).toIso8601String();
+    } catch (_) {
+      return now.toIso8601String();
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getMedicineHistory() async {
+    final db = await instance.database;
+
+    return await db.query(
+      'medicine_history',
+      orderBy: 'actionDateTime DESC, id DESC',
+    );
+  }
+
