@@ -610,3 +610,91 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               ),
             ),
 
+            if (frequency == 'Custom') ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Custom count (1-50)',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: customCountController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: InputDecoration(
+                        hintText: 'Enter number of times',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      onSubmitted: (val) {
+                        int v = int.tryParse(val) ?? 1;
+                        if (v < 1) v = 1;
+                        if (v > 50) v = 50;
+                        customCountController.text = v.toString();
+                        updateTimeSlotsForCount(v);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF11B5AE),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      int v = int.tryParse(customCountController.text) ?? 1;
+                      if (v < 1) v = 1;
+                      if (v > 50) v = 50;
+                      customCountController.text = v.toString();
+                      updateTimeSlotsForCount(v);
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
+                      child: Text(
+                        'Apply',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 20),
+
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Add to pill box',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Assign this medicine to a free compartment',
+              ),
+              value: addToPillBox,
+              onChanged: loadingCompartments
+                  ? null
+                  : (value) {
+                      setState(() {
+                        addToPillBox = value;
+                        if (addToPillBox) {
+                          selectedCompartmentNumber ??=
+                              availableCompartments.isNotEmpty
+                              ? availableCompartments.first
+                              : null;
+                        } else {
+                          selectedCompartmentNumber = null;
+                        }
+                      });
+                    },
+            ),
+
