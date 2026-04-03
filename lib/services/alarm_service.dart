@@ -35,3 +35,36 @@ class AlarmService {
       ),
     );
 
+    await Alarm.set(
+      alarmSettings: alarmSettings,
+    );
+
+    // Also schedule with Android Alarm Manager for persistence
+    // This ensures alarm works even if app is completely killed
+    try {
+      final Duration timeUntilAlarm = alarmTime.difference(DateTime.now());
+      
+      if (timeUntilAlarm.isNegative) {
+        print("⚠ Alarm time is in the past, skipping AndroidAlarmManager");
+        return;
+      }
+      
+      // Schedule one-shot alarm at exact time with callback
+      await AndroidAlarmManager.oneShotAt(
+        alarmTime,
+        id,
+        androidAlarmCallback,
+        exact: true,
+        wakeup: true,
+        rescheduleOnReboot: true,
+      );
+      
+      print("✓ Alarm $id also scheduled with AndroidAlarmManager at $alarmTime");
+    } catch (e) {
+      print("⚠ AndroidAlarmManager scheduling note: $e");
+      // Don't fail - alarm package will still work
+    }
+
+    print("✓ ALARM SET SUCCESSFULLY (ID: $id)");
+  }
+
