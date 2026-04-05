@@ -568,3 +568,67 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
 
+              const SizedBox(height: 25),
+
+              // TODAY'S SCHEDULE TITLE
+              const Text(
+                "Today's Schedule",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 15),
+
+              // DYNAMIC SCHEDULE LIST
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(15),
+
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+
+                    borderRadius: BorderRadius.circular(20),
+
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+
+                        blurRadius: 10,
+
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+
+                  child: todaySchedule.isEmpty
+                      ? const Center(
+                          child: Text(
+                            "No Medicines Added Yet",
+                            style: TextStyle(fontSize: 16, color: Colors.grey),
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: todaySchedule.length,
+
+                          itemBuilder: (context, index) {
+                            final item = todaySchedule[index];
+
+                            return ScheduleTile(
+                              time: formatTimeForDisplay(item['time']),
+
+                              medicine: item['name'],
+
+                              dose: item['dosage'],
+
+                              iconColor: Colors.orange,
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
