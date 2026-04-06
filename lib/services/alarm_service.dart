@@ -68,3 +68,40 @@ class AlarmService {
     print("✓ ALARM SET SUCCESSFULLY (ID: $id)");
   }
 
+  Future<void> stopAlarm(int id) async {
+    // Stop alarm package
+    await Alarm.stop(id);
+    
+    // Also cancel Android alarm manager
+    try {
+      await AndroidAlarmManager.cancel(id);
+      print("✓ Alarm $id cancelled from AndroidAlarmManager");
+    } catch (e) {
+      print("⚠ AndroidAlarmManager cancel note: $e");
+    }
+    
+    print("✓ ALARM STOPPED (ID: $id)");
+  }
+
+  Future<void> snoozeAlarm({
+    required int id,
+    required String title,
+    required String body,
+    Duration snoozeInterval = const Duration(minutes: 5),
+  }) async {
+    // Stop the current alarm
+    await stopAlarm(id);
+
+    // Set a new alarm for 5 minutes later
+    final snoozeTime = DateTime.now().add(snoozeInterval);
+    
+    await setAlarm(
+      id: id,
+      title: title,
+      body: '$body (Snoozed)',
+      alarmTime: snoozeTime,
+    );
+
+    print("ALARM SNOOZED FOR: $snoozeInterval");
+  }
+}
