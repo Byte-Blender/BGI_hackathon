@@ -424,3 +424,41 @@ class _MedicineCardState extends State<MedicineCard>
             ),
           ),
 
+          // EXPANDED CONTENT
+          if (isExpanded)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: Colors.grey.shade200, width: 1),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // FREQUENCY
+                    Row(
+                      children: [
+                        Icon(Icons.repeat, color: Colors.teal, size: 20),
+                        const SizedBox(width: 10),
+                        Text(
+                          "Frequency: ",
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          frequency,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 15),
+
