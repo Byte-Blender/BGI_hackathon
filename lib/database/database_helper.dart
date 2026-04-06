@@ -405,3 +405,52 @@ class DatabaseHelper {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getMedicineHistoryForDate(
+    DateTime date,
+  ) async {
+    final history = await getMedicineHistory();
+    final dateKey = DateTime(date.year, date.month, date.day);
+
+    return history.where((entry) {
+      final action = DateTime.tryParse(
+        entry['actionDateTime']?.toString() ?? '',
+      );
+      if (action == null) return false;
+      return action.year == dateKey.year &&
+          action.month == dateKey.month &&
+          action.day == dateKey.day;
+    }).toList();
+  }
+
+  // DELETE MEDICINE (Local + Cloud Sync)
+  Future<int> deleteMedicine(int id) async {
+    final db = await instance.database;
+
+    final result = await db.delete(
+      'medicines',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+
+    // Delete from cloud
+    await CloudSyncService.instance.deleteMedicineFromCloud(id);
+
+    return result;
+  }
+
+  // SYNC ALL LOCAL MEDICINES TO CLOUD
+  Future<bool> syncToCloud() async {
+    try {
+      print("═══ SYNCING ALL MEDICINES TO CLOUD ═══");
+      final medicines = await getMedicines();
+      final success = await CloudSyncService.instance.syncAllMedicines(
+        medicines,
+      );
+      print("═══ SYNC COMPLETE ═══");
+      return success;
+    } catch (e) {
+      print("✗ Error syncing to cloud: $e");
+      return false;
+    }
+  }
+
