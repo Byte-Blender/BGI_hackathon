@@ -698,3 +698,88 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                     },
             ),
 
+            if (addToPillBox) ...[
+              const SizedBox(height: 12),
+              loadingCompartments
+                  ? const Center(child: CircularProgressIndicator())
+                  : availableCompartments.isEmpty
+                  ? Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: const Text(
+                        'No free compartments available in the pill box.',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Compartment Number',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<int>(
+                          initialValue: selectedCompartmentNumber,
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          items: availableCompartments
+                              .map(
+                                (compartment) => DropdownMenuItem<int>(
+                                  value: compartment,
+                                  child: Text('Compartment $compartment'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            setState(() {
+                              selectedCompartmentNumber = value;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+            ],
+
+            const SizedBox(height: 20),
+
+            // START DATE
+            const Text(
+              "Start Date",
+
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+
+            const SizedBox(height: 10),
+
+            GestureDetector(
+              onTap: pickDate,
+
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 18,
+                ),
+
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey),
+
+                  borderRadius: BorderRadius.circular(15),
+                ),
+
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                  children: [
+                    Text(
+                      "${selectedDate.day}/${selectedDate.month}/${selectedDate.year}",
+                    ),
+
