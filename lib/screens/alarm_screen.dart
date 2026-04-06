@@ -47,3 +47,42 @@ class _AlarmScreenState extends State<AlarmScreen> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _stopAlarm() async {
+    await DatabaseHelper.instance.recordMedicineHistoryForAlarmId(
+      alarmId: widget.alarmId,
+      status: 'taken',
+    );
+    await DatabaseHelper.instance.markMedicineTakenForAlarmId(widget.alarmId);
+    await AlarmService.instance.stopAlarm(widget.alarmId);
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _snoozeAlarm() async {
+    final newCount = await DatabaseHelper.instance
+        .incrementSnoozeCountForAlarmId(widget.alarmId);
+
+    if (newCount >= 3) {
+      await DatabaseHelper.instance.recordMedicineHistoryForAlarmId(
+        alarmId: widget.alarmId,
+        status: 'not taken',
+      );
+      await DatabaseHelper.instance.markMedicineNotTakenForAlarmId(
+        widget.alarmId,
+      );
+      await AlarmService.instance.stopAlarm(widget.alarmId);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Snoozed 3 times. Marked as not taken.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+
