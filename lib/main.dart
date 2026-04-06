@@ -69,3 +69,28 @@ Future<void> _rescheduleAlarmsOnStartup() async {
               alarmTime: alarmTime,
             );
 
+            totalAlarmsScheduled++;
+            print(
+              "✓ Alarm scheduled: ${medicine['name']} at ${alarmTime.hour}:${alarmTime.minute.toString().padLeft(2, '0')}",
+            );
+          }
+        } catch (e) {
+          print("✗ Error scheduling alarm for ${medicine['name']}: $e");
+        }
+      }
+    }
+
+    print("═══ RESCHEDULING COMPLETE ═══");
+    print("Total alarms scheduled: $totalAlarmsScheduled");
+  } catch (e) {
+    print("ERROR RESCHEDULING ALARMS: $e");
+  }
+}
+
+// PARSE TIME STRING TO DATETIME (SAME LOGIC AS DASHBOARD)
+DateTime _parseTime(String time) {
+  final now = DateTime.now();
+
+  try {
+    final cleaned = time.trim().toUpperCase();
+
