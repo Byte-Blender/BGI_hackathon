@@ -454,3 +454,45 @@ class DatabaseHelper {
     }
   }
 
+  // RESTORE ALL MEDICINES FROM CLOUD
+  Future<bool> restoreFromCloud() async {
+    try {
+      print("═══ RESTORING FROM CLOUD ═══");
+
+      final medicines = await CloudSyncService.instance.getMedicinesFromCloud();
+
+      if (medicines.isEmpty) {
+        print("No medicines found in cloud");
+        return true;
+      }
+
+      final db = await instance.database;
+
+      // Clear local database
+      await db.delete('medicines');
+
+      // Insert all medicines from cloud
+      for (var medicine in medicines) {
+        // Remove Firestore-specific fields that SQLite can't handle
+        final safeMedicine = Map<String, dynamic>.from(medicine);
+        safeMedicine.remove('lastSyncedAt'); // Remove Timestamp field
+
+        await db.insert('medicines', safeMedicine);
+      }
+
+      print("✓ Restored ${medicines.length} medicines from cloud");
+      print("═══ RESTORE COMPLETE ═══");
+      return true;
+    } catch (e) {
+      print("✗ Error restoring from cloud: $e");
+      return false;
+    }
+  }
+
+  // CLEAR LOCAL DATABASE
+  Future<void> clearLocalDatabase() async {
+    final db = await instance.database;
+    await db.delete('medicines');
+    print("✓ Local database cleared");
+  }
+}
