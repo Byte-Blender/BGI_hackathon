@@ -26,3 +26,30 @@ Future<void> androidAlarmCallback(int alarmId) async {
           .map((e) => e.trim())
           .toList();
 
+      for (int i = 0; i < times.length; i++) {
+        if (medicineId * 1000 + i == alarmId) {
+          medicineName = medicine['name'] as String;
+          dosage = medicine['dosage'] as String;
+          print("✓ Found medicine: $medicineName at ${times[i]}");
+          break;
+        }
+      }
+    }
+
+    // Reset the reminder state when the alarm actually rings.
+    await DatabaseHelper.instance.markMedicinePendingForAlarmId(alarmId);
+
+    // Show notification (works even if app is killed)
+    await NotificationService.instance.showMedicineNotification(
+      id: alarmId,
+      title: 'Medicine Reminder 💊',
+      body: '$medicineName - $dosage',
+    );
+
+    print("✓ Notification shown for alarm $alarmId");
+    print("╚═══════════════════════════════╝");
+  } catch (e) {
+    print("✗ Error in androidAlarmCallback: $e");
+    print("╚═══════════════════════════════╝");
+  }
+}
