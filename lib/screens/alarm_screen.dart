@@ -86,3 +86,51 @@ class _AlarmScreenState extends State<AlarmScreen> with WidgetsBindingObserver {
       return;
     }
 
+    await AlarmService.instance.snoozeAlarm(
+      id: widget.alarmId,
+      title: 'Medicine Reminder 💊',
+      body: '${widget.medicineName} - ${widget.dosage}',
+      snoozeInterval: const Duration(minutes: 5),
+    );
+
+    if (mounted) {
+      setState(() {
+        _snoozeCount = newCount;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Snoozed for 5 minutes ($_snoozeCount/3)'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFE8F5E9),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // ALARM ICON
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.red.withOpacity(0.2),
+                    ),
+                    padding: const EdgeInsets.all(30),
+                    child: const Icon(
+                      Icons.notifications_active,
+                      size: 80,
+                      color: Colors.red,
+                    ),
+                  ),
+
