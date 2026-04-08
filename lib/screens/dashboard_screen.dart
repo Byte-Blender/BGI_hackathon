@@ -632,3 +632,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // HISTORY SCREEN PLACEHOLDER
+  Widget _buildHistoryScreen() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FA),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: const Color(0xFF11B5AE),
+        title: const Text(
+          'History',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: RefreshIndicator(
+        onRefresh: fetchHistory,
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _historyFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return ListView(
+                children: const [
+                  SizedBox(height: 240),
+                  Center(child: CircularProgressIndicator()),
+                ],
+              );
+            }
+
+            if (snapshot.hasError) {
+              return ListView(
+                children: [
+                  const SizedBox(height: 240),
+                  Center(
+                    child: Text('Failed to load history: ${snapshot.error}'),
+                  ),
+                ],
+              );
+            }
+
+            final history = snapshot.data ?? const <Map<String, dynamic>>[];
+
+            if (history.isEmpty) {
+              return ListView(
+                children: [
+                  const SizedBox(height: 220),
+                  Icon(Icons.history, size: 80, color: Colors.grey.shade300),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: Text(
+                      'No history yet',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text(
+                      'Taken and not taken logs will appear here',
+                      style: TextStyle(color: Colors.grey.shade500),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: history.length,
+              itemBuilder: (context, index) {
+                final entry = history[index];
+                final status = (entry['status']?.toString() ?? 'not taken')
+                    .toLowerCase();
+                final actionDateTime = DateTime.tryParse(
+                  entry['actionDateTime']?.toString() ?? '',
+                );
+                final scheduledDateTime = DateTime.tryParse(
+                  entry['scheduledDateTime']?.toString() ?? '',
+                );
+                final actionLabel = actionDateTime == null
+                    ? 'Unknown time'
+                    : '${_formatDate(actionDateTime)} • ${_formatClock(actionDateTime)}';
+                final scheduledLabel = scheduledDateTime == null
+                    ? 'Unknown'
+                    : '${_formatDate(scheduledDateTime)} • ${_formatClock(scheduledDateTime)}';
+
