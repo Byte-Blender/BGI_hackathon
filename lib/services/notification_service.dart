@@ -27,3 +27,37 @@ class NotificationService {
         ?.requestNotificationsPermission();
   }
 
+  // SHOW TEST NOTIFICATION
+  Future<void> showNotification() async {
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+          'medicine_channel',
+
+          'Medicine Reminders',
+
+          channelDescription: 'Medicine reminder notifications',
+
+          importance: Importance.max,
+
+          priority: Priority.high,
+
+          playSound: true,
+
+          enableVibration: true,
+        );
+
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    await notificationsPlugin.show(
+      id: 0,
+
+      title: 'Medicine Reminder 💊',
+
+      body: 'Time to take your medicine',
+
+      notificationDetails: notificationDetails,
+    );
+  }
+
