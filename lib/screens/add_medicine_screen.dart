@@ -783,3 +783,83 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                       "${selectedDate.day}/${selectedDate.month}/${selectedDate.year}",
                     ),
 
+                    const Icon(Icons.calendar_month, color: Color(0xFF11B5AE)),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // TIMES
+            const Text("Times", style: TextStyle(fontWeight: FontWeight.w600)),
+
+            const SizedBox(height: 10),
+
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: List.generate(medicineTimes.length, (index) {
+                return GestureDetector(
+                  onTap: () async {
+                    TimeOfDay? pickedTime = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay.now(),
+                    );
+
+                    if (pickedTime != null) {
+                      setState(() {
+                        medicineTimes[index] = pickedTime.format(context);
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F8F7),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Text(
+                      medicineTimes[index],
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                );
+              }),
+            ),
+
+            const SizedBox(height: 20),
+
+            // REPEAT
+            const Text("Repeat", style: TextStyle(fontWeight: FontWeight.w600)),
+
+            const SizedBox(height: 10),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+              children: List.generate(days.length, (index) {
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      selectedDays[index] = !selectedDays[index];
+                    });
+                  },
+
+                  child: Container(
+                    height: 45,
+                    width: 45,
+
+                    decoration: BoxDecoration(
+                      color: selectedDays[index]
+                          ? const Color(0xFF11B5AE)
+                          : Colors.white,
+
+                      shape: BoxShape.circle,
+
+                      border: Border.all(color: const Color(0xFF11B5AE)),
+                    ),
+
