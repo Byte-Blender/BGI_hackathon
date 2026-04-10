@@ -187,3 +187,45 @@ class _AlarmScreenState extends State<AlarmScreen> with WidgetsBindingObserver {
                     ),
                   ),
 
+                  const SizedBox(height: 40),
+
+                  // SNOOZE COUNT
+                  if (_snoozeCount > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: Text(
+                        'Snoozed $_snoozeCount/3 times',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.orange.shade700,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+
+                  // BUTTONS
+                  Column(
+                    children: [
+                      // SNOOZE BUTTON
+                      SizedBox(
+                        width: double.infinity,
+                        height: 60,
+                        child: ElevatedButton(
+                          onPressed: _snoozeAlarm,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'SNOOZE (5 min)',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+
