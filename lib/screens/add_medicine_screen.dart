@@ -863,3 +863,83 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                       border: Border.all(color: const Color(0xFF11B5AE)),
                     ),
 
+                    child: Center(
+                      child: Text(
+                        days[index],
+
+                        style: TextStyle(
+                          color: selectedDays[index]
+                              ? Colors.white
+                              : const Color(0xFF11B5AE),
+
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+
+            const SizedBox(height: 25),
+
+            // NOTES
+            const Text(
+              "Notes (Optional)",
+
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+
+            const SizedBox(height: 10),
+
+            TextField(
+              controller: notesController,
+
+              maxLines: 3,
+
+              decoration: InputDecoration(
+                hintText: "After food",
+
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 35),
+
+            // SAVE BUTTON
+            SizedBox(
+              width: double.infinity,
+              height: 60,
+
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF11B5AE),
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+
+                onPressed: () async {
+                  await saveMedicine();
+                },
+
+                child: const Text(
+                  "Save Medicine",
+
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
