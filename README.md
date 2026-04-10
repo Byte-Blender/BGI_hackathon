@@ -70,3 +70,64 @@ ESP32 pillbox -> Wi-Fi -> Firestore REST API
 | Caretaker sharing | [lib/screens/link_caretaker_screen.dart](lib/screens/link_caretaker_screen.dart), [lib/screens/caretaker_dashboard_screen.dart](lib/screens/caretaker_dashboard_screen.dart) | Links caretakers and displays owner data. |
 | ESP32 client | [esp32_pillbox/firestore_client.h](esp32_pillbox/firestore_client.h) | Firestore REST requests from the device. |
 
+## Data model
+
+Each Firebase user has a document at `users/{userId}`:
+
+```text
+users/{userId}
+	uid
+	email
+	createdAt
+	lastUpdated
+	caretakers: [uid or normalized email]
+
+	medicines/{medicineId}
+		id
+		name
+		dosage
+		frequency
+		times
+		notes
+		compartmentNumber
+		takenStatus
+		snoozeCount
+		lastSyncedAt
+		linkedDeviceId        # optional ESP32 association
+
+	medicine_history/{historyId}
+		medicineId
+		medicineName
+		dosage
+		compartmentNumber
+		scheduledDateTime
+		actionDateTime
+		status
+		snoozeCount
+		notes
+		lastSyncedAt
+```
+
+The local SQLite database is stored as `medicines.db`. Its `medicines` table
+contains the medicine fields above, and its `medicine_history` table stores dose
+events. Database version 3 includes the history table and the status, snooze,
+and compartment fields.
+
+## Authentication and synchronization
+
+- Firebase is initialized from [lib/firebase_options.dart](lib/firebase_options.dart)
+	for Android, iOS, macOS, web, and Windows. Linux is intentionally unsupported
+	by the generated configuration.
+- The implemented sign-in method is Firebase email/password.
+- Google Sign-In is listed as a dependency, but its button is not implemented.
+- Sign-up and forgot-password controls are currently placeholders.
+- New, edited, deleted, and status-updated medicines are written to SQLite and
+	then synchronized through `CloudSyncService`.
+- On login, cloud medicines are restored only when the local medicine database
+	is empty. Local data is therefore not automatically overwritten on every login.
+- History reads prefer local history and use cloud history as a fallback.
+- Caretaker dashboards read the owner's Firestore records directly and listen
+	for live changes.
+- Manual sync and restore exist in `sync_settings_screen.dart`, although the
+	screen is not currently linked from the main dashboard.
+
