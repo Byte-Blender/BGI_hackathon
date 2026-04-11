@@ -61,3 +61,34 @@ class NotificationService {
     );
   }
 
+  // SHOW MEDICINE REMINDER NOTIFICATION (Called from system alarm callback)
+  // Works even if app is completely killed
+  Future<void> showMedicineNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+          'medicine_channel',
+          'Medicine Reminders',
+          channelDescription: 'Medicine reminder notifications',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          enableVibration: true,
+          fullScreenIntent: true,
+        );
+
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    await notificationsPlugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: notificationDetails,
+    );
+  }
+}
