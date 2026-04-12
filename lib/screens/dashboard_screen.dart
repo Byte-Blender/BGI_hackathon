@@ -833,3 +833,87 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  String _formatDate(DateTime dateTime) {
+    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year}';
+  }
+
+  String _formatClock(DateTime dateTime) {
+    final hour = dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12;
+    final minute = dateTime.minute.toString().padLeft(2, '0');
+    final period = dateTime.hour >= 12 ? 'PM' : 'AM';
+    return '$hour:$minute $period';
+  }
+
+  // REPORTS SCREEN PLACEHOLDER
+  Widget _buildReportsScreen() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FA),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: const Color(0xFF11B5AE),
+        title: const Text(
+          'Reports',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: RefreshIndicator(
+        onRefresh: fetchHistory,
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _historyFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return ListView(
+                children: const [
+                  SizedBox(height: 240),
+                  Center(child: CircularProgressIndicator()),
+                ],
+              );
+            }
+
+            if (snapshot.hasError) {
+              return ListView(
+                children: [
+                  const SizedBox(height: 240),
+                  Center(
+                    child: Text('Failed to load reports: ${snapshot.error}'),
+                  ),
+                ],
+              );
+            }
+
+            final history = snapshot.data ?? const <Map<String, dynamic>>[];
+            final report = _buildReportSummary(history);
+
+            if (history.isEmpty) {
+              return ListView(
+                children: [
+                  const SizedBox(height: 220),
+                  Icon(Icons.bar_chart, size: 80, color: Colors.grey.shade300),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: Text(
+                      'No history data yet',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text(
+                      'Reports and predictions will appear after medicine activity is logged',
+                      style: TextStyle(color: Colors.grey.shade500),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              );
+            }
+
