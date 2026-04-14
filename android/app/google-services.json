@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "91606121516",
+    "project_id": "bgi--login",
+    "storage_bucket": "bgi--login.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:91606121516:android:30aed056938d97b0832589",
+        "android_client_info": {
+          "package_name": "com.mediadhere.hackathon"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcs_gzBv9tLZaMjWWoo3w36Z8HAKiSfK4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
