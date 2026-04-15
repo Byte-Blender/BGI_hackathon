@@ -917,3 +917,226 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             }
 
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _buildReportHeroCard(report),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Adherence',
+                        value: '${report.adherenceRate.toStringAsFixed(0)}%',
+                        subtitle: '${report.takenCount}/${report.totalEntries} taken',
+                        icon: Icons.check_circle,
+                        iconColor: Colors.green,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Predicted',
+                        value: '${report.predictedAdherence.toStringAsFixed(0)}%',
+                        subtitle: 'Next dose success',
+                        icon: Icons.auto_graph,
+                        iconColor: const Color(0xFF11B5AE),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Missed',
+                        value: report.missedCount.toString(),
+                        subtitle: 'Logs not taken',
+                        icon: Icons.cancel,
+                        iconColor: Colors.red,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Tracked',
+                        value: report.uniqueMedicines.toString(),
+                        subtitle: 'Medicines in history',
+                        icon: Icons.medication,
+                        iconColor: Colors.orange,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _buildSectionCard(
+                  title: '7-Day Trend',
+                  child: report.dailyTrend.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Text('Not enough recent data to show a trend'),
+                        )
+                      : SizedBox(
+                          height: 190,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: report.dailyTrend.map((point) {
+                              return Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        '${point.percentage.toStringAsFixed(0)}%',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Container(
+                                        height: 110,
+                                        alignment: Alignment.bottomCenter,
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade200,
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: FractionallySizedBox(
+                                          heightFactor: (point.percentage / 100).clamp(0.05, 1.0),
+                                          widthFactor: 1,
+                                          alignment: Alignment.bottomCenter,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: point.percentage >= 80
+                                                  ? Colors.green
+                                                  : point.percentage >= 60
+                                                      ? const Color(0xFF11B5AE)
+                                                      : Colors.orange,
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        point.label,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 16),
+                _buildSectionCard(
+                  title: 'Prediction Summary',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        report.predictionLabel,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        report.predictionDetail,
+                        style: TextStyle(color: Colors.grey.shade700, height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          minHeight: 10,
+                          value: report.predictedAdherence / 100,
+                          backgroundColor: Colors.grey.shade200,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            report.predictedAdherence >= 80
+                                ? Colors.green
+                                : report.predictedAdherence >= 60
+                                    ? const Color(0xFF11B5AE)
+                                    : Colors.orange,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Most active medicine: ${report.topMedicine}',
+                        style: TextStyle(color: Colors.grey.shade700),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildSectionCard(
+                  title: 'Recent Activity',
+                  child: Column(
+                    children: report.recentItems.map((entry) {
+                      final status = entry['status']?.toString().toLowerCase() ?? 'not taken';
+                      final actionDateTime = DateTime.tryParse(entry['actionDateTime']?.toString() ?? '');
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: status == 'taken' ? Colors.green.shade50 : Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                status == 'taken' ? Icons.check_circle : Icons.cancel,
+                                color: status == 'taken' ? Colors.green : Colors.red,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    entry['medicineName']?.toString() ?? 'Medicine',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    actionDateTime == null
+                                        ? 'Unknown time'
+                                        : '${_formatDate(actionDateTime)} • ${_formatClock(actionDateTime)}',
+                                    style: TextStyle(color: Colors.grey.shade600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              status.toUpperCase(),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: status == 'taken' ? Colors.green : Colors.red,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+
+  }
+
