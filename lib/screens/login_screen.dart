@@ -56,3 +56,73 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _restoreCloudDataAndReschedule() async {
+    final localMedicines = await DatabaseHelper.instance.getMedicines();
+    print('📱 Local medicines count: ${localMedicines.length}');
+
+    if (localMedicines.isNotEmpty) {
+      print('Local medicines already exist, skipping cloud restore');
+      return;
+    }
+
+    print('☁️ No local medicines found, attempting to restore from Firestore...');
+
+    final restored = await DatabaseHelper.instance.restoreFromCloud();
+    print('📥 Restore result: $restored');
+
+    if (!restored) {
+      print('Cloud restore failed or found no medicines');
+      return;
+    }
+
+    final medicines = await DatabaseHelper.instance.getMedicines();
+    print('📊 Restored ${medicines.length} medicines from cloud');
+
+    for (var medicine in medicines) {
+      final times = medicine['times'].toString().split(',').map((e) => e.trim()).toList();
+
+      for (var i = 0; i < times.length; i++) {
+        final alarmTime = _parseTime(times[i]);
+        if (alarmTime.isBefore(DateTime.now())) continue;
+
+        final alarmId = (medicine['id'] as int) * 1000 + i;
+        print('⏰ Scheduling alarm $alarmId for ${medicine['name']}');
+
+        await AlarmService.instance.setAlarm(
+          id: alarmId,
+          title: 'Medicine Reminder',
+          body: '${medicine['name']} - ${medicine['dosage']}',
+          alarmTime: alarmTime,
+        );
+      }
+    }
+    print('✓ All alarms rescheduled successfully');
+  }
+
+  // Login Function
+  Future<void> loginUser() async {
+    try {
+      // Basic validation
+      final email = emailController.text.trim();
+      final password = passwordController.text.trim();
+      if (email.isEmpty || password.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter email and password')),
+        );
+        return;
+      }
+
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // Create/update user profile in Firestore (non-blocking)
+      try {
+        await CloudSyncService.instance.createUserProfile();
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Warning: could not sync profile to Firestore: $e")),
+        );
+      }
+
