@@ -40,3 +40,49 @@ class DefaultFirebaseOptions {
     }
   }
 
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyBgpB8SaLrCnlOAT8a5V1NQbpCgveHrqhA',
+    appId: '1:91606121516:web:636452c044c5cc8d832589',
+    messagingSenderId: '91606121516',
+    projectId: 'bgi--login',
+    authDomain: 'bgi--login.firebaseapp.com',
+    storageBucket: 'bgi--login.firebasestorage.app',
+    measurementId: 'G-CYXS1YKQDH',
+  );
+
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyCcs_gzBv9tLZaMjWWoo3w36Z8HAKiSfK4',
+    appId: '1:91606121516:android:30aed056938d97b0832589',
+    messagingSenderId: '91606121516',
+    projectId: 'bgi--login',
+    storageBucket: 'bgi--login.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyBFlE0ebeH_tKWdX76RpA55si0JW3l_mqo',
+    appId: '1:91606121516:ios:a4bae632ba1c9064832589',
+    messagingSenderId: '91606121516',
+    projectId: 'bgi--login',
+    storageBucket: 'bgi--login.firebasestorage.app',
+    iosBundleId: 'com.mediadhere.hackathon',
+  );
+
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyBFlE0ebeH_tKWdX76RpA55si0JW3l_mqo',
+    appId: '1:91606121516:ios:a4bae632ba1c9064832589',
+    messagingSenderId: '91606121516',
+    projectId: 'bgi--login',
+    storageBucket: 'bgi--login.firebasestorage.app',
+    iosBundleId: 'com.mediadhere.hackathon',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyBgpB8SaLrCnlOAT8a5V1NQbpCgveHrqhA',
+    appId: '1:91606121516:web:99b08432d01e2db6832589',
+    messagingSenderId: '91606121516',
+    projectId: 'bgi--login',
+    authDomain: 'bgi--login.firebaseapp.com',
+    storageBucket: 'bgi--login.firebasestorage.app',
+    measurementId: 'G-KJD5CC0YMY',
+  );
+}
