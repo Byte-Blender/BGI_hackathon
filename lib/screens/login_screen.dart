@@ -186,3 +186,66 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      final choice = await showDialog<String?>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Caretaker mode'),
+          content: const Text('Open the caretaker view to select a patient.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'patient'),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+
+      if (choice == 'patient') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const CaretakerSelectOwnerScreen(),
+          ),
+        );
+      } else {
+        // default to dashboard
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const DashboardScreen(),
+          ),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Authentication error: ${e.message}')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Login Failed: $e')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+
+      backgroundColor: Colors.white,
+
+      body: SafeArea(
+
+        child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 30,
+            ),
+
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.vertical,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+
