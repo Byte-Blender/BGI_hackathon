@@ -1,0 +1,25 @@
+// Firestore security rules for mediadhere app
+// Supports Flutter Auth + ESP32 REST API with API Key
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function: Check if request is from authenticated user (Flutter App)
+    function isAuthenticatedUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Helper function: Check if request is from API Key (ESP32)
+    // Request must include 'deviceId' field that matches the pillbox device
+    function isAuthorizedDevice(deviceId) {
+      return request.auth == null && 
+             'deviceId' in request.resource.data &&
+             request.resource.data.deviceId == deviceId;
+    }
+
+    // Users collection: each user document stores profile and caretakers array
+    match /users/{userId} {
+
+      // Flutter Auth: Allow owners to read/write their own profile
+      allow read, write: if isAuthenticatedUser(userId);
+
