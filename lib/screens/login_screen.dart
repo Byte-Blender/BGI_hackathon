@@ -126,3 +126,63 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
 
+      // Save selected role to SharedPreferences for persistent login
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_role', selectedRole);
+        print('✓ Saved user role: $selectedRole');
+      } catch (e) {
+        print('✗ Error saving role: $e');
+      }
+
+      // Success Message
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Login Successful"),
+        ),
+      );
+
+      if (selectedRole == 'patient') {
+        // Show loading dialog
+        if (mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => AlertDialog(
+              title: const Text('Restoring data...'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Loading your medicines from cloud...'),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Attempt restore
+        try {
+          print('🔄 Starting cloud restore for patient...');
+          await _restoreCloudDataAndReschedule();
+          print('✓ Cloud restore completed');
+        } catch (e) {
+          print('✗ Error during restore: $e');
+        }
+
+        if (mounted) {
+          Navigator.pop(context); // Close loading dialog
+        }
+
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const DashboardScreen(),
+            ),
+          );
+        }
+        return;
+      }
+
