@@ -1140,3 +1140,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   }
 
+  _ReportSummary _buildReportSummary(List<Map<String, dynamic>> history) {
+    final normalizedHistory = history
+        .where((entry) => (entry['actionDateTime']?.toString() ?? '').isNotEmpty)
+        .toList();
+
