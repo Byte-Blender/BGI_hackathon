@@ -249,3 +249,67 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: IntrinsicHeight(
                   child: Column(
 
+                    mainAxisAlignment: MainAxisAlignment.center,
+
+                    children: [
+
+              // Welcome Text
+              const Text(
+                "Welcome Back!",
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Role Selector
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2F8F7),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('Patient'),
+                        selected: selectedRole == 'patient',
+                        selectedColor: const Color(0xFF11B5AE),
+                        labelStyle: TextStyle(
+                          color: selectedRole == 'patient' ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) {
+                          setState(() {
+                            selectedRole = 'patient';
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('Caretaker'),
+                        selected: selectedRole == 'caretaker',
+                        selectedColor: const Color(0xFF11B5AE),
+                        labelStyle: TextStyle(
+                          color: selectedRole == 'caretaker' ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) {
+                          setState(() {
+                            selectedRole = 'caretaker';
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
