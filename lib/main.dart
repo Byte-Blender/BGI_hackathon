@@ -127,3 +127,19 @@ DateTime _parseTime(String time) {
   }
 }
 
+class MediAdhereApp extends StatefulWidget {
+  const MediAdhereApp({super.key});
+
+  @override
+  State<MediAdhereApp> createState() => _MediAdhereAppState();
+}
+
+class _MediAdhereAppState extends State<MediAdhereApp> {
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    listenToAlarms();
+  }
+
