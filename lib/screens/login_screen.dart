@@ -313,3 +313,67 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 20),
 
+              const Text(
+                "Login to continue",
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.grey,
+                ),
+              ),
+
+              const SizedBox(height: 40),
+
+              // Illustration Icon
+              const Icon(
+                Icons.health_and_safety,
+                size: 120,
+                color: Color(0xFF11B5AE),
+              ),
+
+              const SizedBox(height: 40),
+
+              // Email Field
+              TextField(
+
+                controller: emailController,
+
+                decoration: InputDecoration(
+
+                  hintText: "Email",
+
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+
+                  prefixIcon: const Icon(Icons.email),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Password Field
+              TextField(
+
+                controller: passwordController,
+
+                obscureText: true,
+
+                decoration: InputDecoration(
+
+                  hintText: "Password",
+
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+
+                  prefixIcon: const Icon(Icons.lock),
+
+                  suffixIcon: const Icon(Icons.visibility),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              // Forgot Password
+              Align(
+
