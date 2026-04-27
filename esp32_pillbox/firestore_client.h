@@ -44,3 +44,61 @@ public:
     return true;
   }
 
+  /*
+    ========================================
+    GET: Fetch all medicines for user
+    ========================================
+    Returns JSON response from Firestore
+  */
+  String getMedicines() {
+    String url = "https://firestore.googleapis.com/v1/projects/" + projectId + 
+                 "/databases/(default)/documents/users/" + userId + "/medicines?key=" + apiKey;
+    
+    return makeGetRequest(url);
+  }
+
+  /*
+    ========================================
+    GET: Fetch specific medicine
+    ========================================
+  */
+  String getMedicine(int medicineId) {
+    String url = "https://firestore.googleapis.com/v1/projects/" + projectId + 
+                 "/databases/(default)/documents/users/" + userId + "/medicines/" + 
+                 String(medicineId) + "?key=" + apiKey;
+    
+    return makeGetRequest(url);
+  }
+
+  /*
+    ========================================
+    PATCH: Update medicine status
+    ========================================
+    Updates the takenStatus field for a medicine
+  */
+  bool updateMedicineStatus(int medicineId, const String& status) {
+    String url = "https://firestore.googleapis.com/v1/projects/" + projectId + 
+                 "/databases/(default)/documents/users/" + userId + "/medicines/" + 
+                 String(medicineId) + "?updateMask.fieldPaths=takenStatus&key=" + apiKey;
+    
+    // Create JSON payload
+    StaticJsonDocument<256> payload;
+    payload["fields"]["takenStatus"]["stringValue"] = status;
+    
+    String jsonStr;
+    serializeJson(payload, jsonStr);
+    
+    return makePatchRequest(url, jsonStr);
+  }
+
+  /*
+    ========================================
+    POST: Create medicine history entry
+    ========================================
+    Log when a medicine is taken/missed
+  */
+  bool createHistoryEntry(int medicineId, const String& medicineName, 
+                          const String& status, const String& timestamp) {
+    String url = "https://firestore.googleapis.com/v1/projects/" + projectId + 
+                 "/databases/(default)/documents/users/" + userId + "/medicine_history?key=" + apiKey;
+    
