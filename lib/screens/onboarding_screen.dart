@@ -41,3 +41,69 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     },
   ];
 
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+
+      body: Column(
+
+        children: [
+
+          // Slider Pages
+          Expanded(
+
+            child: PageView.builder(
+
+              controller: _pageController,
+
+              onPageChanged: (index) {
+
+                setState(() {
+                  currentPage = index;
+                });
+
+              },
+
+              itemCount: onboardingData.length,
+
+              itemBuilder: (context, index) {
+
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+
+                  children: [
+
+                    // Dynamic Icon
+                    Icon(
+                      onboardingData[index]["icon"] as IconData,
+                      size: 90,
+                      color: const Color(0xFF11B5AE),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Title
+                    Text(
+                      onboardingData[index]["title"],
+                      style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF11B5AE),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Subtitle line 1
+                    Text(
+                      onboardingData[index]["subtitle1"],
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: Colors.black87,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
