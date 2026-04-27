@@ -377,3 +377,64 @@ class _LoginScreenState extends State<LoginScreen> {
               // Forgot Password
               Align(
 
+                alignment: Alignment.centerRight,
+
+                child: TextButton(
+
+                  onPressed: () {},
+
+                  child: const Text(
+                    "Forgot Password?",
+                    style: TextStyle(
+                      color: Color(0xFF11B5AE),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Login Button
+              SizedBox(
+
+                width: double.infinity,
+                height: 55,
+
+                child: ElevatedButton(
+
+                  style: ElevatedButton.styleFrom(
+
+                    backgroundColor: const Color(0xFF11B5AE),
+
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+
+                  onPressed: () {
+
+                    loginUser();
+                  },
+
+                  child: const Text(
+
+                    "Login",
+
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
+              // Divider Text
+              const Text(
+                "or continue with",
+                style: TextStyle(
+                  color: Colors.grey,
+                ),
+              ),
+
