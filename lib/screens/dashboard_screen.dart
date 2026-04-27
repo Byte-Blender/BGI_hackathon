@@ -1145,3 +1145,78 @@ class _DashboardScreenState extends State<DashboardScreen> {
         .where((entry) => (entry['actionDateTime']?.toString() ?? '').isNotEmpty)
         .toList();
 
+    final totalEntries = normalizedHistory.length;
+    final takenCount = normalizedHistory.where((entry) => _isTakenStatus(entry['status'])).length;
+    final missedCount = totalEntries - takenCount;
+
+    final medicineCounts = <String, int>{};
+    final medicineTakenCounts = <String, int>{};
+    final dailyBuckets = <DateTime, List<Map<String, dynamic>>>{};
+
+    for (final entry in normalizedHistory) {
+      final medicineName = entry['medicineName']?.toString().trim();
+      final key = medicineName == null || medicineName.isEmpty ? 'Medicine' : medicineName;
+      medicineCounts[key] = (medicineCounts[key] ?? 0) + 1;
+      if (_isTakenStatus(entry['status'])) {
+        medicineTakenCounts[key] = (medicineTakenCounts[key] ?? 0) + 1;
+      }
+
+      final actionDateTime = DateTime.tryParse(entry['actionDateTime']?.toString() ?? '');
+      if (actionDateTime == null) continue;
+      final dayKey = DateTime(actionDateTime.year, actionDateTime.month, actionDateTime.day);
+      dailyBuckets.putIfAbsent(dayKey, () => []).add(entry);
+    }
+
+    final sortedDays = dailyBuckets.keys.toList()..sort();
+    final recentDays = sortedDays.length <= 7 ? sortedDays : sortedDays.sublist(sortedDays.length - 7);
+    final dailyTrend = recentDays.map((day) {
+      final entries = dailyBuckets[day] ?? const <Map<String, dynamic>>[];
+      final taken = entries.where((entry) => _isTakenStatus(entry['status'])).length;
+      final percentage = entries.isEmpty ? 0.0 : (taken / entries.length) * 100;
+      return _TrendPoint(label: _formatShortDay(day), percentage: percentage);
+    }).toList();
+
+    final recentEntries = normalizedHistory.reversed.take(10).toList();
+    final recentTaken = recentEntries.where((entry) => _isTakenStatus(entry['status'])).length;
+    final recentAdherence = recentEntries.isEmpty ? 0.0 : recentTaken / recentEntries.length;
+    final overallAdherence = totalEntries == 0 ? 0.0 : takenCount / totalEntries;
+    final predictedAdherence = ((recentAdherence * 0.7) + (overallAdherence * 0.3)) * 100;
+
+    final topMedicine = medicineCounts.entries.isEmpty
+        ? 'Medicine'
+        : medicineCounts.entries
+            .map((entry) {
+              final taken = medicineTakenCounts[entry.key] ?? 0;
+              final score = entry.value == 0 ? 0.0 : taken / entry.value;
+              return MapEntry(entry.key, score);
+            })
+            .reduce((a, b) => a.value >= b.value ? a : b)
+            .key;
+
+    final predictionLabel = predictedAdherence >= 80
+        ? 'Strong adherence pattern'
+        : predictedAdherence >= 60
+            ? 'Moderate adherence pattern'
+            : 'Adherence risk detected';
+
+    final predictionDetail = predictedAdherence >= 80
+        ? 'History shows a consistent follow-through pattern. Based on the latest logs, the next dose cycle is likely to stay on track.'
+        : predictedAdherence >= 60
+            ? 'Your history is mixed but stable. A few reminders could improve the next cycle prediction.'
+            : 'Recent logs show missed doses or repeated non-taken entries. Consider tighter reminders, caretaker support, or a simpler routine.';
+
+    return _ReportSummary(
+      totalEntries: totalEntries,
+      takenCount: takenCount,
+      missedCount: missedCount,
+      uniqueMedicines: medicineCounts.length,
+      adherenceRate: overallAdherence * 100,
+      predictedAdherence: predictedAdherence,
+      topMedicine: topMedicine,
+      recentItems: recentEntries.reversed.toList(),
+      dailyTrend: dailyTrend,
+      predictionLabel: predictionLabel,
+      predictionDetail: predictionDetail,
+    );
+  }
+
