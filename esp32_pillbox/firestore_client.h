@@ -102,3 +102,53 @@ public:
     String url = "https://firestore.googleapis.com/v1/projects/" + projectId + 
                  "/databases/(default)/documents/users/" + userId + "/medicine_history?key=" + apiKey;
     
+    // Create JSON payload
+    DynamicJsonDocument payload(512);
+    payload["fields"]["medicineId"]["integerValue"] = medicineId;
+    payload["fields"]["medicineName"]["stringValue"] = medicineName;
+    payload["fields"]["status"]["stringValue"] = status;
+    payload["fields"]["actionDateTime"]["stringValue"] = getTimestamp();
+    payload["fields"]["scheduledDateTime"]["stringValue"] = getTimestamp();
+    payload["fields"]["linkedDeviceId"]["stringValue"] = deviceId;
+    payload["fields"]["dosage"]["stringValue"] = "Unknown";
+    payload["fields"]["snoozeCount"]["integerValue"] = 0;
+    payload["fields"]["notes"]["stringValue"] = "Dispensed by " + deviceId;
+    
+    String jsonStr;
+    serializeJson(payload, jsonStr);
+    
+    return makePostRequest(url, jsonStr);
+  }
+
+private:
+  /*
+    ========================================
+    HTTP Helpers
+    ========================================
+  */
+
+  String makeGetRequest(const String& url) {
+    http.begin(url);
+    http.addHeader("Content-Type", "application/json");
+    http.setTimeout(5000);
+    
+    int httpCode = http.GET();
+    String response = "";
+    
+    if (httpCode == HTTP_CODE_OK) {
+      response = http.getString();
+      Serial.printf("✓ GET request successful (Code: %d)\n", httpCode);
+    } else {
+      Serial.printf("✗ GET request failed (Code: %d)\n", httpCode);
+      Serial.println("  Response: " + http.getString());
+    }
+    
+    http.end();
+    return response;
+  }
+
+  bool makePatchRequest(const String& url, const String& payload) {
+    http.begin(url);
+    http.addHeader("Content-Type", "application/json");
+    http.setTimeout(5000);
+    
