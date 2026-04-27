@@ -58,3 +58,72 @@ class CloudSyncService {
     }
   }
 
+  // SYNC ALL MEDICINES TO FIRESTORE
+  Future<bool> syncAllMedicines(List<Map<String, dynamic>> medicines) async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot sync medicines");
+        return false;
+      }
+
+      // Use batch write for efficiency
+      WriteBatch batch = _firestore.batch();
+
+      for (var medicine in medicines) {
+        final medicineId = medicine['id'].toString();
+        final docRef = _firestore
+            .collection('users')
+            .doc(_userId)
+            .collection('medicines')
+            .doc(medicineId);
+
+        batch.set(docRef, {
+          'id': medicine['id'],
+          'name': medicine['name'],
+          'dosage': medicine['dosage'],
+          'frequency': medicine['frequency'],
+          'times': medicine['times'],
+          'notes': medicine['notes'],
+          'compartmentNumber':
+              int.tryParse(medicine['compartmentNumber']?.toString() ?? '') ??
+              0,
+          'takenStatus': medicine['takenStatus']?.toString() ?? 'not taken',
+          'snoozeCount':
+              int.tryParse(medicine['snoozeCount']?.toString() ?? '') ?? 0,
+          'lastSyncedAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+
+      print("✓ All ${medicines.length} medicines synced to Firestore");
+      return true;
+    } catch (e) {
+      print("✗ Error syncing all medicines: $e");
+      return false;
+    }
+  }
+
+  // DELETE MEDICINE FROM FIRESTORE
+  Future<bool> deleteMedicineFromCloud(int medicineId) async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot delete medicine from cloud");
+        return false;
+      }
+
+      await _firestore
+          .collection('users')
+          .doc(_userId)
+          .collection('medicines')
+          .doc(medicineId.toString())
+          .delete();
+
+      print("✓ Medicine $medicineId deleted from Firestore");
+      return true;
+    } catch (e) {
+      print("✗ Error deleting medicine from cloud: $e");
+      return false;
+    }
+  }
+
