@@ -127,3 +127,61 @@ class CloudSyncService {
     }
   }
 
+  // SYNC MEDICINE HISTORY ENTRY TO FIRESTORE
+  Future<bool> syncMedicineHistory(Map<String, dynamic> historyEntry) async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot sync medicine history");
+        return false;
+      }
+
+      await _firestore
+          .collection('users')
+          .doc(_userId)
+          .collection('medicine_history')
+          .add({
+            'medicineId': historyEntry['medicineId'],
+            'medicineName': historyEntry['medicineName'],
+            'dosage': historyEntry['dosage'],
+            'compartmentNumber': historyEntry['compartmentNumber'] ?? 0,
+            'scheduledDateTime': historyEntry['scheduledDateTime'],
+            'actionDateTime': historyEntry['actionDateTime'],
+            'status': historyEntry['status'],
+            'snoozeCount': historyEntry['snoozeCount'] ?? 0,
+            'notes': historyEntry['notes'] ?? '',
+            'lastSyncedAt': FieldValue.serverTimestamp(),
+          });
+
+      print("✓ Medicine history synced to Firestore");
+      return true;
+    } catch (e) {
+      print("✗ Error syncing medicine history: $e");
+      return false;
+    }
+  }
+
+  // GET MEDICINE HISTORY FROM FIRESTORE
+  Future<List<Map<String, dynamic>>> getMedicineHistoryFromCloud() async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot fetch medicine history from cloud");
+        return [];
+      }
+
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(_userId)
+          .collection('medicine_history')
+          .orderBy('actionDateTime', descending: true)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        return {...data, 'cloudId': doc.id};
+      }).toList();
+    } catch (e) {
+      print("✗ Error fetching medicine history from cloud: $e");
+      return [];
+    }
+  }
+
