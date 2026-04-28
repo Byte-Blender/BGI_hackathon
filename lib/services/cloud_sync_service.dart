@@ -185,3 +185,54 @@ class CloudSyncService {
     }
   }
 
+  // GET MEDICINE HISTORY FOR A SPECIFIC PATIENT (for caretaker view)
+  Future<List<Map<String, dynamic>>> getMedicineHistoryForPatient(String patientUid) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(patientUid)
+          .collection('medicine_history')
+          .orderBy('actionDateTime', descending: true)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        return {...data, 'cloudId': doc.id};
+      }).toList();
+    } catch (e) {
+      print("✗ Error fetching medicine history for patient $patientUid: $e");
+      return [];
+    }
+  }
+
+  // GET ALL MEDICINES FROM FIRESTORE
+  Future<List<Map<String, dynamic>>> getMedicinesFromCloud() async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot fetch medicines from cloud");
+        return [];
+      }
+
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(_userId)
+          .collection('medicines')
+          .get();
+
+      final medicines = snapshot.docs
+          .map(
+            (doc) => {
+              ...doc.data(),
+              'id': int.parse(doc.id), // Convert ID back to int
+            },
+          )
+          .toList();
+
+      print("✓ Fetched ${medicines.length} medicines from Firestore");
+      return medicines;
+    } catch (e) {
+      print("✗ Error fetching medicines from cloud: $e");
+      return [];
+    }
+  }
+
