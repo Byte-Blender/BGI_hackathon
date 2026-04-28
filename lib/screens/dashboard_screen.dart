@@ -1220,3 +1220,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  bool _isTakenStatus(dynamic status) {
+    return status?.toString().toLowerCase() == 'taken';
+  }
+
+  Widget _buildReportHeroCard(_ReportSummary report) {
+    final accentColor = report.predictedAdherence >= 80
+        ? Colors.green
+        : report.predictedAdherence >= 60
+            ? const Color(0xFF11B5AE)
+            : Colors.orange;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [accentColor.withOpacity(0.95), accentColor.withOpacity(0.7)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Report Snapshot',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            report.predictionLabel,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Predicted adherence: ${report.predictedAdherence.toStringAsFixed(0)}%',
+            style: const TextStyle(color: Colors.white, fontSize: 15),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            report.predictionDetail,
+            style: const TextStyle(color: Colors.white, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
