@@ -438,3 +438,67 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
 
+              const SizedBox(height: 20),
+
+              // Google Button
+              OutlinedButton(
+
+                style: OutlinedButton.styleFrom(
+
+                  minimumSize: const Size(
+                    double.infinity,
+                    55,
+                  ),
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+
+                onPressed: () {},
+
+                child: const Text(
+                  "Continue with Google",
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 40),
+
+              // Signup Text
+              Row(
+
+                mainAxisAlignment: MainAxisAlignment.center,
+
+                children: [
+
+                  const Text(
+                    "Don't have an account?",
+                  ),
+
+                  TextButton(
+
+                    onPressed: () {},
+
+                    child: const Text(
+                      "Sign Up",
+                      style: TextStyle(
+                        color: Color(0xFF11B5AE),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+  }
+}
