@@ -33,3 +33,50 @@ class _AuthWrapperState extends State<AuthWrapper> {
     }
   }
 
+  // Restore and reschedule for patient login
+  Future<void> _restoreCloudDataAndReschedule() async {
+    try {
+      final localMedicines = await DatabaseHelper.instance.getMedicines();
+      print('📱 Local medicines count: ${localMedicines.length}');
+
+      if (localMedicines.isNotEmpty) {
+        print('Local medicines already exist, skipping cloud restore');
+        return;
+      }
+
+      print('☁️ No local medicines found, attempting to restore from Firestore...');
+      final restored = await DatabaseHelper.instance.restoreFromCloud();
+      print('📥 Restore result: $restored');
+
+      if (!restored) {
+        print('Cloud restore failed or found no medicines');
+        return;
+      }
+
+      final medicines = await DatabaseHelper.instance.getMedicines();
+      print('📊 Restored ${medicines.length} medicines from cloud');
+
+      // Reschedule all alarms
+      for (var medicine in medicines) {
+        final times = medicine['times'].toString().split(',').map((e) => e.trim()).toList();
+        for (var i = 0; i < times.length; i++) {
+          final alarmTime = _parseTime(times[i]);
+          if (alarmTime.isBefore(DateTime.now())) continue;
+
+          final alarmId = (medicine['id'] as int) * 1000 + i;
+          print('⏰ Scheduling alarm $alarmId for ${medicine['name']}');
+
+          await AlarmService.instance.setAlarm(
+            id: alarmId,
+            title: 'Medicine Reminder',
+            body: '${medicine['name']} - ${medicine['dosage']}',
+            alarmTime: alarmTime,
+          );
+        }
+      }
+      print('✓ All alarms rescheduled successfully');
+    } catch (e) {
+      print('Error during restore and reschedule: $e');
+    }
+  }
+
