@@ -107,3 +107,58 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                     const SizedBox(height: 5),
 
+                    // Subtitle line 2
+                    Text(
+                      onboardingData[index]["subtitle2"],
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+
+          // Bottom Dots
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+
+            children: List.generate(
+
+              onboardingData.length,
+
+                  (index) => Container(
+
+                margin: const EdgeInsets.symmetric(horizontal: 5),
+
+                width: currentPage == index ? 14 : 10,
+                height: currentPage == index ? 14 : 10,
+
+                decoration: BoxDecoration(
+                  color: currentPage == index
+                      ? const Color(0xFF11B5AE)
+                      : const Color(0xFFB2DFDB),
+
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 30),
+
+          // Next Button
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+
+            child: SizedBox(
+              width: double.infinity,
+              height: 55,
+
+              child: ElevatedButton(
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF11B5AE),
+
