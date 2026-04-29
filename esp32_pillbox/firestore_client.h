@@ -152,3 +152,53 @@ private:
     http.addHeader("Content-Type", "application/json");
     http.setTimeout(5000);
     
+    int httpCode = http.PATCH(payload);
+    
+    if (httpCode == HTTP_CODE_OK || httpCode == 200) {
+      Serial.printf("✓ PATCH request successful (Code: %d)\n", httpCode);
+      http.end();
+      return true;
+    } else {
+      Serial.printf("✗ PATCH request failed (Code: %d)\n", httpCode);
+      Serial.println("  Response: " + http.getString());
+      http.end();
+      return false;
+    }
+  }
+
+  bool makePostRequest(const String& url, const String& payload) {
+    http.begin(url);
+    http.addHeader("Content-Type", "application/json");
+    http.setTimeout(5000);
+    
+    int httpCode = http.POST(payload);
+    
+    if (httpCode == HTTP_CODE_OK || httpCode == 201) {
+      Serial.printf("✓ POST request successful (Code: %d)\n", httpCode);
+      http.end();
+      return true;
+    } else {
+      Serial.printf("✗ POST request failed (Code: %d)\n", httpCode);
+      Serial.println("  Response: " + http.getString());
+      http.end();
+      return false;
+    }
+  }
+
+  /*
+    ========================================
+    Get ISO 8601 Timestamp
+    ========================================
+  */
+  String getTimestamp() {
+    // For ESP32 without RTC, use millis() converted to timestamp
+    // In production, use NTP time
+    time_t now = time(nullptr);
+    struct tm* timeinfo = localtime(&now);
+    char buffer[21];
+    strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", timeinfo);
+    return String(buffer);
+  }
+};
+
+#endif // FIRESTORE_CLIENT_H
