@@ -162,3 +162,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF11B5AE),
 
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+
+                onPressed: () {
+
+                  // If not last page
+                  if (currentPage < onboardingData.length - 1) {
+
+                    _pageController.nextPage(
+
+                      duration: const Duration(milliseconds: 400),
+
+                      curve: Curves.easeInOut,
+                    );
+
+                  }
+
+                  // Last page → Login Screen
+                  else {
+
+                    Navigator.push(
+
+                      context,
+
+                      MaterialPageRoute(
+
+                        builder: (context) => const LoginScreen(),
+                      ),
+                    );
+                  }
+                },
+
+                child: Text(
+
+                  currentPage == onboardingData.length - 1
+                      ? "Get Started"
+                      : "Go Ahead",
+
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+}
