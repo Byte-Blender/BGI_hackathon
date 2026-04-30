@@ -236,3 +236,66 @@ class CloudSyncService {
     }
   }
 
+  // LISTEN TO REAL-TIME CHANGES IN MEDICINES
+  Stream<List<Map<String, dynamic>>> medicinesStream() {
+    if (_userId == null) {
+      print("⚠ No user logged in, cannot listen to medicines");
+      return Stream.empty();
+    }
+
+    return _firestore
+        .collection('users')
+        .doc(_userId)
+        .collection('medicines')
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) => {...doc.data(), 'id': int.parse(doc.id)})
+              .toList();
+        });
+  }
+
+  // CREATE USER PROFILE IN FIRESTORE
+  Future<bool> createUserProfile() async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot create profile");
+        return false;
+      }
+
+      await _firestore.collection('users').doc(_userId).set({
+        'uid': _userId,
+        'email': _userEmail,
+        'createdAt': FieldValue.serverTimestamp(),
+        'lastUpdated': FieldValue.serverTimestamp(),
+        'caretakers': [], // initialize caretakers list
+      }, SetOptions(merge: true));
+
+      print("✓ User profile created/updated in Firestore");
+      return true;
+    } catch (e) {
+      print("✗ Error creating user profile: $e");
+      return false;
+    }
+  }
+
+  // GET USER PROFILE
+  Future<Map<String, dynamic>?> getUserProfile() async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot fetch profile");
+        return null;
+      }
+
+      final doc = await _firestore.collection('users').doc(_userId).get();
+      if (doc.exists) {
+        print("✓ User profile fetched from Firestore");
+        return doc.data();
+      }
+      return null;
+    } catch (e) {
+      print("✗ Error fetching user profile: $e");
+      return null;
+    }
+  }
+
