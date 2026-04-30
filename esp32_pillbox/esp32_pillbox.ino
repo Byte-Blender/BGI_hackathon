@@ -72,3 +72,80 @@ FirestoreClient firestoreClient(
 MedicineSchedule schedules[MAX_MEDICINES];
 int medicineCount = 0;
 
+unsigned long lastSyncTimeMs = 0;
+unsigned long lastScheduleCheckMs = 0;
+int lastPrintedMinute = -1;
+
+// ===== Function Declarations =====
+
+void connectToWiFi();
+void syncClockWithNtp();
+
+void syncMedicinesFromCloud();
+
+bool parseTimeTokenToMinute(const String& token, int* minuteOfDay);
+
+void parseTimesIntoSchedule(
+  const String& times,
+  MedicineSchedule& target
+);
+
+void applySchedule();
+
+void printScheduleSummary();
+
+void triggerAlert(MedicineSchedule& item, int slotIndex);
+
+void deactivateAlert(MedicineSchedule& item);
+
+void applyAppDrivenState();
+
+void applyAlertTimeouts();
+
+void checkMpuAngle();
+
+
+// =======================================================
+// SETUP
+// =======================================================
+
+void setup() {
+
+  Serial.begin(115200);
+
+  delay(1000);
+
+  Serial.println();
+  Serial.println("====================================");
+  Serial.println("Smart Pillbox MPU6050 System");
+  Serial.println("====================================");
+
+  connectToWiFi();
+
+  syncClockWithNtp();
+
+  // ===== MPU6050 INIT =====
+
+  Wire.begin(21, 22);
+
+  if (!mpu.begin()) {
+    Serial.println("MPU6050 not found!");
+    while (1);
+  }
+
+  Serial.println("MPU6050 Ready");
+
+  // ===== FIRESTORE =====
+
+  if (firestoreClient.init()) {
+    Serial.println("Firestore client ready");
+  } else {
+    Serial.println("Failed to initialize Firestore client");
+  }
+
+  syncMedicinesFromCloud();
+
+  printScheduleSummary();
+}
+
+
