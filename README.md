@@ -131,3 +131,72 @@ and compartment fields.
 - Manual sync and restore exist in `sync_settings_screen.dart`, although the
 	screen is not currently linked from the main dashboard.
 
+## Alarm behavior
+
+At startup, the app initializes the `alarm` package, Android Alarm Manager, and
+local notifications, then reschedules future alarms found in SQLite. An alarm ID
+is generated as:
+
+```text
+medicineId * 1000 + timeIndex
+```
+
+When an alarm rings, the app opens `AlarmScreen`:
+
+1. `STOP` records the dose as `taken`, writes history, syncs the change, and stops the alarm.
+2. `SNOOZE` schedules the reminder five minutes later.
+3. After three snoozes, the dose is recorded as `not taken` and the alarm stops.
+
+The Android callback also resets the local medicine state to `not taken` and
+shows a notification. Alarm and notification behavior should be considered
+Android-specific; equivalent iOS permission and background execution setup is
+not present.
+
+## Prerequisites
+
+### Flutter application
+
+- Flutter SDK with Dart SDK `^3.11.5`.
+- Android Studio and an Android device/emulator for the complete alarm experience.
+- A Firebase project. The repository is configured for project `bgi--login`.
+- Firebase Authentication with Email/Password enabled.
+- Cloud Firestore enabled.
+- A test Firebase user before launching the login flow.
+
+### ESP32 companion
+
+- Arduino IDE 1.8.x or newer.
+- An ESP32 board and USB cable.
+- Wi-Fi access.
+- Arduino libraries:
+	- ArduinoJson
+	- Adafruit MPU6050
+	- Adafruit Unified Sensor
+	- HTTPClient, normally included with ESP32 board support
+
+The active sketch uses the two Adafruit MPU6050 dependencies even though the
+older hardware README only lists ArduinoJson.
+
+## Run the Flutter app
+
+From the repository root:
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+Useful release/build commands:
+
+```bash
+flutter build apk
+flutter build ios
+```
+
+The Android Firebase file is [android/app/google-services.json](android/app/google-services.json).
+If connecting this code to a different Firebase project, regenerate
+`firebase_options.dart` and the platform Firebase configuration instead of
+editing only the project ID.
+
