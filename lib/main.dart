@@ -143,3 +143,33 @@ class _MediAdhereAppState extends State<MediAdhereApp> {
     listenToAlarms();
   }
 
+  void listenToAlarms() {
+    Alarm.ringStream.stream.listen((alarmSettings) {
+      // Extract medicine info from the notification body
+      final parts = alarmSettings.notificationSettings.body.split(' - ');
+      final medicineName = parts.isNotEmpty ? parts[0] : 'Medicine';
+      final dosage = parts.length > 1 ? parts[1] : '';
+
+      // Navigate to alarm screen
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (context) => AlarmScreen(
+            alarmId: alarmSettings.id,
+            medicineName: medicineName,
+            dosage: dosage,
+          ),
+          fullscreenDialog: true,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
+      home: const AuthWrapper(),
+    );
+  }
+}
