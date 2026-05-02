@@ -149,3 +149,84 @@ void setup() {
 }
 
 
+// =======================================================
+// LOOP
+// =======================================================
+
+void loop() {
+
+  if (WiFi.status() != WL_CONNECTED) {
+
+    Serial.println("WiFi disconnected");
+
+    connectToWiFi();
+
+    syncClockWithNtp();
+  }
+
+  unsigned long nowMs = millis();
+
+  // ===== CLOUD SYNC =====
+
+  if (nowMs - lastSyncTimeMs >= CLOUD_SYNC_INTERVAL_MS) {
+
+    syncMedicinesFromCloud();
+
+    printScheduleSummary();
+
+    lastSyncTimeMs = nowMs;
+  }
+
+  // ===== SCHEDULE CHECK =====
+
+  if (nowMs - lastScheduleCheckMs >= 1000) {
+
+    applySchedule();
+
+    checkMpuAngle();
+
+    lastScheduleCheckMs = nowMs;
+  }
+}
+
+
+// =======================================================
+// WIFI
+// =======================================================
+
+void connectToWiFi() {
+
+  Serial.print("Connecting WiFi: ");
+
+  Serial.println(WIFI_SSID);
+
+  WiFi.mode(WIFI_STA);
+
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  int attempts = 0;
+
+  while (WiFi.status() != WL_CONNECTED && attempts < 40) {
+
+    delay(500);
+
+    Serial.print(".");
+
+    attempts++;
+  }
+
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+
+    Serial.print("Connected. IP: ");
+
+    Serial.println(WiFi.localIP());
+
+    return;
+  }
+
+  Serial.println("WiFi connection failed");
+}
+
+
