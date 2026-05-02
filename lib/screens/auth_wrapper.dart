@@ -110,3 +110,45 @@ class _AuthWrapperState extends State<AuthWrapper> {
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: authStream,
+      builder: (context, snapshot) {
+        // Loading state
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        // User not logged in
+        if (!snapshot.hasData || snapshot.data == null) {
+          return const OnboardingScreen();
+        }
+
+        // User is logged in - check saved role and route accordingly
+        return FutureBuilder<String?>(
+          future: _getSavedRole(),
+          builder: (context, roleSnapshot) {
+            if (roleSnapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            final role = roleSnapshot.data ?? 'patient';
+
+            if (role == 'caretaker') {
+              return const CaretakerSelectOwnerScreen();
+            } else {
+              // Auto-restore for patient on login if needed
+              _restoreCloudDataAndReschedule();
+              return const DashboardScreen();
+            }
+          },
+        );
+      },
+    );
+  }
+}
