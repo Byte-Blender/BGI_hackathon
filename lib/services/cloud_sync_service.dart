@@ -299,3 +299,50 @@ class CloudSyncService {
     }
   }
 
+  // ----- CARETAKER / SHARING HELPERS -----
+
+  // Add a caretaker UID to current user's caretakers list
+  Future<bool> addCaretaker(String caretakerUid) async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot add caretaker");
+        return false;
+      }
+
+      await _firestore.collection('users').doc(_userId).set({
+        'caretakers': FieldValue.arrayUnion([caretakerUid]),
+      }, SetOptions(merge: true));
+
+      print("✓ Caretaker $caretakerUid added for user $_userId");
+      return true;
+    } catch (e) {
+      print("✗ Error adding caretaker: $e");
+      return false;
+    }
+  }
+
+  // Add a caretaker email to current user's caretakers list
+  Future<bool> addCaretakerByEmail(String caretakerEmail) async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot add caretaker");
+        return false;
+      }
+
+      final normalizedEmail = caretakerEmail.trim().toLowerCase();
+      if (normalizedEmail.isEmpty) {
+        return false;
+      }
+
+      await _firestore.collection('users').doc(_userId).set({
+        'caretakers': FieldValue.arrayUnion([normalizedEmail]),
+      }, SetOptions(merge: true));
+
+      print("✓ Caretaker email $normalizedEmail added for user $_userId");
+      return true;
+    } catch (e) {
+      print("✗ Error adding caretaker by email: $e");
+      return false;
+    }
+  }
+
