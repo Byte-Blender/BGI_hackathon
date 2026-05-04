@@ -230,3 +230,72 @@ void connectToWiFi() {
 }
 
 
+// =======================================================
+// NTP
+// =======================================================
+
+void syncClockWithNtp() {
+
+  configTime(
+    GMT_OFFSET_SECONDS,
+    DAYLIGHT_OFFSET_SECONDS,
+    NTP_SERVER_1,
+    NTP_SERVER_2
+  );
+
+  struct tm timeInfo;
+
+  if (getLocalTime(&timeInfo, 10000)) {
+
+    Serial.printf(
+      "Time synced: %02d:%02d:%02d\n",
+      timeInfo.tm_hour,
+      timeInfo.tm_min,
+      timeInfo.tm_sec
+    );
+
+    return;
+  }
+
+  Serial.println("NTP sync failed");
+}
+
+
+// =======================================================
+// MPU6050 ANGLE CHECK
+// =======================================================
+
+void checkMpuAngle() {
+
+  sensors_event_t a, g, temp;
+
+  mpu.getEvent(&a, &g, &temp);
+
+  // ===== Apply Calibration =====
+
+  float Ax = a.acceleration.x - ax_offset;
+  float Ay = a.acceleration.y - ay_offset;
+  float Az = a.acceleration.z - az_offset;
+
+  // ===== Calculate Angles =====
+
+  float pitch =
+    atan(Ay / sqrt(Ax * Ax + Az * Az)) * 180 / PI;
+
+  float roll =
+    atan(-Ax / sqrt(Ay * Ay + Az * Az)) * 180 / PI;
+
+  Serial.print("Pitch: ");
+  Serial.print(pitch);
+
+  Serial.print("  Roll: ");
+  Serial.println(roll);
+
+  // ===== Check Threshold =====
+
+  bool medicineTaken =
+    (pitch > ANGLE_THRESHOLD) ||
+    (pitch < -ANGLE_THRESHOLD) ||
+    (roll > ANGLE_THRESHOLD) ||
+    (roll < -ANGLE_THRESHOLD);
+
