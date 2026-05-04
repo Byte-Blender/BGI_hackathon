@@ -346,3 +346,85 @@ class CloudSyncService {
     }
   }
 
+  // Remove a caretaker UID from current user's caretakers list
+  Future<bool> removeCaretaker(String caretakerUid) async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot remove caretaker");
+        return false;
+      }
+
+      await _firestore.collection('users').doc(_userId).set({
+        'caretakers': FieldValue.arrayRemove([caretakerUid]),
+      }, SetOptions(merge: true));
+
+      print("✓ Caretaker $caretakerUid removed for user $_userId");
+      return true;
+    } catch (e) {
+      print("✗ Error removing caretaker: $e");
+      return false;
+    }
+  }
+
+  // Get caretakers list for current user
+  Future<List<String>> listCaretakers() async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot list caretakers");
+        return [];
+      }
+
+      final doc = await _firestore.collection('users').doc(_userId).get();
+      if (!doc.exists) return [];
+
+      final data = doc.data() ?? {};
+      final List<dynamic>? caretakers = data['caretakers'] as List<dynamic>?;
+      return caretakers?.map((e) => e.toString()).toList() ?? [];
+    } catch (e) {
+      print("✗ Error listing caretakers: $e");
+      return [];
+    }
+  }
+
+  // Get list of owner profiles for which current user is a caretaker
+  Future<List<Map<String, String>>> getOwnersForCaretaker() async {
+    try {
+      if (_userId == null) {
+        print("⚠ No user logged in, cannot fetch owners for caretaker");
+        return [];
+      }
+
+      final ownersByUid = await _firestore
+          .collection('users')
+          .where('caretakers', arrayContains: _userId)
+          .get();
+
+      final normalizedEmail = _normalizedUserEmail;
+      final ownersByEmail = normalizedEmail == null
+          ? const <QueryDocumentSnapshot<Map<String, dynamic>>>[]
+          : (await _firestore
+                    .collection('users')
+                    .where('caretakers', arrayContains: normalizedEmail)
+                    .get())
+                .docs;
+
+      final ownerMap = <String, Map<String, String>>{};
+
+      for (final doc in [...ownersByUid.docs, ...ownersByEmail]) {
+        final data = doc.data();
+        ownerMap[doc.id] = {
+          'uid': doc.id,
+          'email': (data['email'] ?? '').toString(),
+        };
+      }
+
+      final owners = ownerMap.values.toList();
+
+      print("✓ Found ${owners.length} owners for caretaker $_userId");
+      return owners;
+    } catch (e) {
+      print("✗ Error fetching owners for caretaker: $e");
+      return [];
+    }
+  }
+
