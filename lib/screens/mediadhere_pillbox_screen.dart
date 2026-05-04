@@ -68,3 +68,38 @@ class _MediAdherePillboxScreenState extends State<MediAdherePillboxScreen> {
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FA),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: const Color(0xFF11B5AE),
+        title: const Text(
+          'MediAdhere Pillbox',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: false,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // MEDICINE COMPARTMENTS GRID
+              const Text(
+                "Your Medicines",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 20),
+
