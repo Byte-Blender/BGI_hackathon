@@ -428,3 +428,49 @@ class CloudSyncService {
     }
   }
 
+  // Live stream of owner profiles for which current user is a caretaker
+  Stream<List<Map<String, String>>> watchOwnersForCaretaker() {
+    if (_userId == null) {
+      print("⚠ No user logged in, cannot watch owners for caretaker");
+      return Stream.value([]);
+    }
+
+    late final StreamController<List<Map<String, String>>> controller;
+    StreamSubscription? uidSubscription;
+    StreamSubscription? emailSubscription;
+
+    Future<void> pushLatestOwners() async {
+      final owners = await getOwnersForCaretaker();
+      if (!controller.isClosed) {
+        controller.add(owners);
+      }
+    }
+
+    controller = StreamController<List<Map<String, String>>>.broadcast(
+      onListen: () {
+        pushLatestOwners();
+
+        uidSubscription = _firestore
+            .collection('users')
+            .where('caretakers', arrayContains: _userId)
+            .snapshots()
+            .listen((_) => pushLatestOwners(), onError: controller.addError);
+
+        final normalizedEmail = _normalizedUserEmail;
+        if (normalizedEmail != null && normalizedEmail.isNotEmpty) {
+          emailSubscription = _firestore
+              .collection('users')
+              .where('caretakers', arrayContains: normalizedEmail)
+              .snapshots()
+              .listen((_) => pushLatestOwners(), onError: controller.addError);
+        }
+      },
+      onCancel: () async {
+        await uidSubscription?.cancel();
+        await emailSubscription?.cancel();
+      },
+    );
+
+    return controller.stream;
+  }
+
