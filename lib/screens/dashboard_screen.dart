@@ -1364,3 +1364,118 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return days[dateTime.weekday - 1];
   }
 
+  // PROFILE SCREEN PLACEHOLDER
+  Widget _buildProfileScreen() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FA),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: const Color(0xFF11B5AE),
+        title: const Text(
+          'Profile',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 10),
+            const Text(
+              'Profile',
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Manage sharing and caretaker access.',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.family_restroom,
+                  color: Color(0xFF11B5AE),
+                ),
+                title: const Text('Link Caretaker'),
+                subtitle: const Text(
+                  'Add a caretaker by email so they can view your medicines',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LinkCaretakerScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Logout'),
+          content: const Text('Are you sure you want to logout?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Logout'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        // Clear saved role
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('user_role');
+        print('✓ Cleared user role');
+
+        // Sign out from Firebase
+        await FirebaseAuth.instance.signOut();
+
+        if (mounted) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+        }
+      }
+    } catch (e) {
+      print('Error during logout: $e');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Logout failed: $e')));
+    }
+  }
+}
+
+class _ReportSummary {
+  final int totalEntries;
+  final int takenCount;
+  final int missedCount;
+  final int uniqueMedicines;
+  final double adherenceRate;
+  final double predictedAdherence;
+  final String topMedicine;
+  final List<Map<String, dynamic>> recentItems;
+  final List<_TrendPoint> dailyTrend;
+  final String predictionLabel;
+  final String predictionDetail;
+
