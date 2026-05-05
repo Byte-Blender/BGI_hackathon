@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import '../database/database_helper.dart';
+import '../services/cloud_sync_service.dart';
+
+class SyncSettingsScreen extends StatefulWidget {
+  const SyncSettingsScreen({super.key});
+
+  @override
+  State<SyncSettingsScreen> createState() => _SyncSettingsScreenState();
+}
+
+class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
+  bool _isSyncing = false;
+  String _syncStatus = "Ready to sync";
+  int _localMedicineCount = 0;
+  int _cloudMedicineCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCounts();
+  }
+
+  Future<void> _loadCounts() async {
+    try {
+      final localMeds = await DatabaseHelper.instance.getMedicines();
+      final cloudMeds =
+          await CloudSyncService.instance.getMedicinesFromCloud();
+
+      setState(() {
+        _localMedicineCount = localMeds.length;
+        _cloudMedicineCount = cloudMeds.length;
+      });
+    } catch (e) {
+      print("Error loading counts: $e");
+    }
+  }
+
+  Future<void> _syncToCloud() async {
+    setState(() {
+      _isSyncing = true;
+      _syncStatus = "Syncing...";
+    });
+
+    try {
+      final success = await DatabaseHelper.instance.syncToCloud();
+
+      if (success) {
+        setState(() {
+          _syncStatus = "✓ Sync successful";
+        });
+        await _loadCounts();
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("All medicines synced to cloud! ☁️"),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        setState(() {
+          _syncStatus = "✗ Sync failed";
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _syncStatus = "✗ Error: $e";
+      });
+    } finally {
+      setState(() {
+        _isSyncing = false;
+      });
+    }
+  }
+
