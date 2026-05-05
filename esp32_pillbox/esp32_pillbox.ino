@@ -299,3 +299,79 @@ void checkMpuAngle() {
     (roll > ANGLE_THRESHOLD) ||
     (roll < -ANGLE_THRESHOLD);
 
+  if (!medicineTaken) {
+    return;
+  }
+
+  // ===== Mark Active Medicine Taken =====
+
+  for (int i = 0; i < medicineCount; i++) {
+
+    MedicineSchedule& item = schedules[i];
+
+    if (!item.activeAlert) {
+      continue;
+    }
+
+    Serial.printf(
+      "Medicine movement detected -> %d (%s)\n",
+      item.id,
+      item.name
+    );
+
+    if (firestoreClient.updateMedicineStatus(
+          item.id,
+          "taken"
+        )) {
+
+      Serial.printf(
+        "Medicine %d marked taken\n",
+        item.id
+      );
+
+    } else {
+
+      Serial.printf(
+        "Failed to mark medicine %d\n",
+        item.id
+      );
+    }
+
+    deactivateAlert(item);
+  }
+}
+
+
+// =======================================================
+// FIRESTORE SYNC
+// =======================================================
+
+void syncMedicinesFromCloud() {
+
+  Serial.println("Fetching medicines...");
+
+  String response = firestoreClient.getMedicines();
+
+  if (response.length() == 0) {
+
+    Serial.println("No response");
+
+    return;
+  }
+
+  DynamicJsonDocument doc(12288);
+
+  DeserializationError error =
+    deserializeJson(doc, response);
+
+  if (error) {
+
+    Serial.print("JSON error: ");
+
+    Serial.println(error.c_str());
+
+    return;
+  }
+
+  medicineCount = 0;
+
