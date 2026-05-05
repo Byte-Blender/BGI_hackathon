@@ -103,3 +103,71 @@ class _MediAdherePillboxScreenState extends State<MediAdherePillboxScreen> {
 
               const SizedBox(height: 20),
 
+              medicines.isEmpty
+                  ? Container(
+                      padding: const EdgeInsets.all(30),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.medication,
+                              size: 60,
+                              color: Colors.grey.shade300,
+                            ),
+                            const SizedBox(height: 15),
+                            Text(
+                              "No medicines added yet",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 15,
+                            mainAxisSpacing: 15,
+                            childAspectRatio: 1.0,
+                          ),
+                      itemCount: medicines.length,
+                      itemBuilder: (context, index) {
+                        final medicine = medicines[index];
+                        return MedicineCompartment(
+                          medicineName: medicine['name'],
+                          dosage: medicine['dosage'],
+                          frequency: medicine['frequency'],
+                          times: medicine['times'],
+                          compartmentNumber:
+                              int.tryParse(
+                                medicine['compartmentNumber']?.toString() ?? '',
+                              ) ??
+                              0,
+                          takenStatus:
+                              medicine['takenStatus']?.toString() ??
+                              'not taken',
+                          formatTimeForDisplay: formatTimeForDisplay,
+                        );
+                      },
+                    ),
+
+              const SizedBox(height: 30),
+
+              // WEEKLY SCHEDULE SECTION
+              const Text(
+                "Weekly Schedule",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 15),
+
