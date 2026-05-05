@@ -474,3 +474,52 @@ class CloudSyncService {
     return controller.stream;
   }
 
+  // For a patient: return caretaker emails currently linked to the user
+  Future<List<String>> getCaretakerLinksForCurrentUser() async {
+    try {
+      if (_userId == null) {
+        return [];
+      }
+
+      final doc = await _firestore.collection('users').doc(_userId).get();
+      if (!doc.exists) return [];
+
+      final data = doc.data() ?? {};
+      final caretakers = (data['caretakers'] as List<dynamic>?) ?? [];
+      return caretakers.map((e) => e.toString()).toList();
+    } catch (e) {
+      print("✗ Error fetching caretaker links: $e");
+      return [];
+    }
+  }
+
+  // For caretakers: fetch medicines of a specific user (owner)
+  Future<List<Map<String, dynamic>>> getMedicinesFromCloudForUser(
+    String ownerId,
+  ) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(ownerId)
+          .collection('medicines')
+          .get();
+
+      final medicines = snapshot.docs
+          .map(
+            (doc) => {
+              ...doc.data(),
+              'id': int.tryParse(doc.id) ?? doc.data()['id'] ?? 0,
+            },
+          )
+          .toList();
+
+      print(
+        "✓ Fetched ${medicines.length} medicines for owner $ownerId from Firestore",
+      );
+      return medicines;
+    } catch (e) {
+      print("✗ Error fetching medicines for owner $ownerId: $e");
+      return [];
+    }
+  }
+
