@@ -76,3 +76,65 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     }
   }
 
+  Future<void> _restoreFromCloud() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Restore from Cloud?"),
+        content: const Text(
+          "This will replace your local medicines with cloud data. Continue?",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Restore", style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() {
+      _isSyncing = true;
+      _syncStatus = "Restoring...";
+    });
+
+    try {
+      final success = await DatabaseHelper.instance.restoreFromCloud();
+
+      if (success) {
+        setState(() {
+          _syncStatus = "✓ Restore successful";
+        });
+        await _loadCounts();
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Medicines restored from cloud! ☁️"),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        setState(() {
+          _syncStatus = "✗ Restore failed";
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _syncStatus = "✗ Error: $e";
+      });
+    } finally {
+      setState(() {
+        _isSyncing = false;
+      });
+    }
+  }
+
