@@ -375,3 +375,79 @@ void syncMedicinesFromCloud() {
 
   medicineCount = 0;
 
+  if (!doc.containsKey("documents")) {
+
+    Serial.println("No documents");
+
+    return;
+  }
+
+  JsonArray documents =
+    doc["documents"].as<JsonArray>();
+
+  for (JsonObject docItem : documents) {
+
+    if (medicineCount >= MAX_MEDICINES) {
+      break;
+    }
+
+    JsonObject fields =
+      docItem["fields"].as<JsonObject>();
+
+    MedicineSchedule& item =
+      schedules[medicineCount];
+
+    item.id =
+      fields["id"]["integerValue"].as<int>();
+
+    String name =
+      fields["name"]["stringValue"].as<String>();
+
+    name.toCharArray(item.name, sizeof(item.name));
+
+    item.compartment =
+      fields["compartmentNumber"]["integerValue"].as<int>();
+
+    item.slotCount = 0;
+
+    item.activeAlert = false;
+
+    item.activeSlot = -1;
+
+    item.activeAlertStartMs = 0;
+
+    String status =
+      fields["takenStatus"]["stringValue"].as<String>();
+
+    status.toCharArray(
+      item.takenStatus,
+      sizeof(item.takenStatus)
+    );
+
+    String lastSynced =
+      fields["lastSyncedAt"]["timestampValue"].as<String>();
+
+    lastSynced.toCharArray(
+      item.lastSyncedAt,
+      sizeof(item.lastSyncedAt)
+    );
+
+    for (int k = 0; k < MAX_SLOTS_PER_MEDICINE; k++) {
+      item.firedDayKey[k] = -1;
+    }
+
+    String times =
+      fields["times"]["stringValue"].as<String>();
+
+    parseTimesIntoSchedule(times, item);
+
+    medicineCount++;
+  }
+
+  Serial.printf(
+    "Medicines loaded: %d\n",
+    medicineCount
+  );
+}
+
+
