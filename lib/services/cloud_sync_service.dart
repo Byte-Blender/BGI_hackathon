@@ -523,3 +523,72 @@ class CloudSyncService {
     }
   }
 
+  // Stream medicines for a specific owner (real-time updates for caretakers)
+  Stream<List<Map<String, dynamic>>> medicinesStreamForUser(String ownerId) {
+    return _firestore
+        .collection('users')
+        .doc(ownerId)
+        .collection('medicines')
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map(
+                (doc) => {
+                  ...doc.data(),
+                  'id': int.tryParse(doc.id) ?? doc.data()['id'] ?? 0,
+                },
+              )
+              .toList();
+        });
+  }
+
+  // For caretakers: stream real-time medicine history updates for a specific patient
+  Stream<List<Map<String, dynamic>>> medicineHistoryStreamForUser(String patientUid) {
+    return _firestore
+        .collection('users')
+        .doc(patientUid)
+        .collection('medicine_history')
+        .orderBy('actionDateTime', descending: true)
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) {
+                final data = doc.data();
+                return {...data, 'cloudId': doc.id};
+              })
+              .toList();
+        });
+  }
+
+  // For caretakers: write/update a medicine under a specific owner's account
+  Future<bool> syncMedicineForOwner(
+    Map<String, dynamic> medicine,
+    String ownerId,
+  ) async {
+    try {
+      final medicineId = medicine['id'].toString();
+      await _firestore
+          .collection('users')
+          .doc(ownerId)
+          .collection('medicines')
+          .doc(medicineId)
+          .set({
+            'id': medicine['id'],
+            'name': medicine['name'],
+            'dosage': medicine['dosage'],
+            'frequency': medicine['frequency'],
+            'times': medicine['times'],
+            'notes': medicine['notes'],
+            'lastSyncedAt': FieldValue.serverTimestamp(),
+          });
+
+      print(
+        "✓ Medicine ${medicine['name']} synced to Firestore for owner $ownerId",
+      );
+      return true;
+    } catch (e) {
+      print("✗ Error syncing medicine for owner $ownerId: $e");
+      return false;
+    }
+  }
+
