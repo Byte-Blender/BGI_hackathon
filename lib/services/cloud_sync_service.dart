@@ -592,3 +592,60 @@ class CloudSyncService {
     }
   }
 
+  // For caretakers: delete a medicine under specific owner
+  Future<bool> deleteMedicineFromCloudForOwner(
+    int medicineId,
+    String ownerId,
+  ) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(ownerId)
+          .collection('medicines')
+          .doc(medicineId.toString())
+          .delete();
+
+      print("✓ Medicine $medicineId deleted from Firestore for owner $ownerId");
+      return true;
+    } catch (e) {
+      print("✗ Error deleting medicine for owner $ownerId: $e");
+      return false;
+    }
+  }
+
+  // BACKUP ALL DATA TO FIRESTORE (Full sync)
+  Future<bool> backupAllData(List<Map<String, dynamic>> medicines) async {
+    try {
+      print("═══ BACKING UP ALL DATA TO FIRESTORE ═══");
+
+      // Create user profile
+      await createUserProfile();
+
+      // Sync all medicines
+      await syncAllMedicines(medicines);
+
+      print("═══ BACKUP COMPLETE ═══");
+      return true;
+    } catch (e) {
+      print("✗ Error backing up data: $e");
+      return false;
+    }
+  }
+
+  // RESTORE ALL DATA FROM FIRESTORE
+  Future<List<Map<String, dynamic>>> restoreAllData() async {
+    try {
+      print("═══ RESTORING ALL DATA FROM FIRESTORE ═══");
+
+      final medicines = await getMedicinesFromCloud();
+
+      print("═══ RESTORE COMPLETE ═══");
+      print("Restored ${medicines.length} medicines");
+
+      return medicines;
+    } catch (e) {
+      print("✗ Error restoring data: $e");
+      return [];
+    }
+  }
+}
