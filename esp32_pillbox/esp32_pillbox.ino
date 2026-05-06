@@ -451,3 +451,71 @@ void syncMedicinesFromCloud() {
 }
 
 
+// =======================================================
+// TIME PARSER
+// =======================================================
+
+bool parseTimeTokenToMinute(
+  const String& rawToken,
+  int* minuteOfDay
+) {
+
+  String token = rawToken;
+
+  token.trim();
+
+  token.toUpperCase();
+
+  int colon = token.indexOf(':');
+
+  if (colon <= 0) {
+    return false;
+  }
+
+  String hourPart =
+    token.substring(0, colon);
+
+  String minuteTail =
+    token.substring(colon + 1);
+
+  bool hasAm = minuteTail.endsWith("AM");
+
+  bool hasPm = minuteTail.endsWith("PM");
+
+  int hour = hourPart.toInt();
+
+  int minute = 0;
+
+  if (hasAm || hasPm) {
+
+    String minutePart =
+      minuteTail.substring(
+        0,
+        minuteTail.length() - 2
+      );
+
+    minute = minutePart.toInt();
+
+    if (hasAm && hour == 12) {
+      hour = 0;
+    }
+
+    if (hasPm && hour != 12) {
+      hour += 12;
+    }
+
+  } else {
+
+    minute = minuteTail.toInt();
+  }
+
+  *minuteOfDay = hour * 60 + minute;
+
+  return true;
+}
+
+
+// =======================================================
+// PARSE TIMES
+// =======================================================
+
