@@ -1479,3 +1479,92 @@ class _ReportSummary {
   final String predictionLabel;
   final String predictionDetail;
 
+  const _ReportSummary({
+    required this.totalEntries,
+    required this.takenCount,
+    required this.missedCount,
+    required this.uniqueMedicines,
+    required this.adherenceRate,
+    required this.predictedAdherence,
+    required this.topMedicine,
+    required this.recentItems,
+    required this.dailyTrend,
+    required this.predictionLabel,
+    required this.predictionDetail,
+  });
+}
+
+class _TrendPoint {
+  final String label;
+  final double percentage;
+
+  const _TrendPoint({required this.label, required this.percentage});
+}
+
+// OLD SCAFFOLD CODE (REMOVED - NOW SPLIT INTO SCREENS)
+/*
+OLD FLOATING ACTION BUTTON
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF11B5AE),
+
+        child: const Icon(Icons.add, color: Colors.white, size: 30),
+
+        onPressed: () async {
+          await Navigator.push(
+            context,
+
+            MaterialPageRoute(builder: (context) => const AddMedicineScreen()),
+          );
+
+          fetchMedicines();
+        },
+      ),
+
+      // BOTTOM NAVIGATION
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 0,
+
+        selectedItemColor: const Color(0xFF11B5AE),
+
+        unselectedItemColor: Colors.grey,
+
+        type: BottomNavigationBarType.fixed,
+
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.medication),
+            label: "Medicines",
+          ),
+
+          BottomNavigationBarItem(icon: Icon(Icons.history), label: "History"),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.bar_chart),
+            label: "Reports",
+          ),
+
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+        ],
+      ),
+    );
+  }
+*/
+
+// SCHEDULE TILE WIDGET
+class ScheduleTile extends StatelessWidget {
+  final String time;
+  final String medicine;
+  final String dose;
+
+  final Color iconColor;
+
+  const ScheduleTile({
+    super.key,
+    required this.time,
+    required this.medicine,
+    required this.dose,
+    required this.iconColor,
+  });
+
