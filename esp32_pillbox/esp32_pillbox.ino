@@ -519,3 +519,103 @@ bool parseTimeTokenToMinute(
 // PARSE TIMES
 // =======================================================
 
+void parseTimesIntoSchedule(
+  const String& times,
+  MedicineSchedule& target
+) {
+
+  String pending = times;
+
+  target.slotCount = 0;
+
+  while (
+    pending.length() > 0 &&
+    target.slotCount < MAX_SLOTS_PER_MEDICINE
+  ) {
+
+    int commaIndex = pending.indexOf(',');
+
+    String token;
+
+    if (commaIndex == -1) {
+
+      token = pending;
+
+      pending = "";
+
+    } else {
+
+      token = pending.substring(0, commaIndex);
+
+      pending =
+        pending.substring(commaIndex + 1);
+    }
+
+    int minuteOfDay = -1;
+
+    if (
+      parseTimeTokenToMinute(
+        token,
+        &minuteOfDay
+      )
+    ) {
+
+      target.slotMinutes[target.slotCount] =
+        minuteOfDay;
+
+      target.slotCount++;
+    }
+  }
+}
+
+
+// =======================================================
+// APPLY SCHEDULE
+// =======================================================
+
+void applySchedule() {
+
+  struct tm timeInfo;
+
+  if (!getLocalTime(&timeInfo, 100)) {
+    return;
+  }
+
+  int nowMinute =
+    (timeInfo.tm_hour * 60) +
+    timeInfo.tm_min;
+
+  int dayKey =
+    (timeInfo.tm_year * 1000) +
+    timeInfo.tm_yday;
+
+  applyAppDrivenState();
+
+  for (int i = 0; i < medicineCount; i++) {
+
+    MedicineSchedule& item =
+      schedules[i];
+
+    for (int s = 0; s < item.slotCount; s++) {
+
+      int delta =
+        nowMinute -
+        item.slotMinutes[s];
+
+      if (
+        delta >= 0 &&
+        delta <= 1 &&
+        item.firedDayKey[s] != dayKey
+      ) {
+
+        triggerAlert(item, s);
+
+        item.firedDayKey[s] = dayKey;
+      }
+    }
+  }
+
+  applyAlertTimeouts();
+}
+
+
