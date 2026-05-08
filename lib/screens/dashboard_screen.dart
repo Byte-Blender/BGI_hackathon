@@ -1568,3 +1568,99 @@ class ScheduleTile extends StatelessWidget {
     required this.iconColor,
   });
 
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+
+      child: Row(
+        children: [
+          SizedBox(
+            width: 80,
+
+            child: Text(
+              time,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+
+          Container(
+            padding: const EdgeInsets.all(10),
+
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.1),
+
+              shape: BoxShape.circle,
+            ),
+
+            child: Icon(Icons.medication, color: iconColor),
+          ),
+
+          const SizedBox(width: 15),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Text(
+                  medicine,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 3),
+
+                Text(dose, style: const TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+
+          const Icon(Icons.access_time, color: Colors.grey),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryBadge extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _HistoryBadge({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F9FA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE6ECEB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.grey.shade600,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 140,
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
