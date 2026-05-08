@@ -267,3 +267,40 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
               ),
               const SizedBox(height: 30),
 
+              // Sync Button
+              SizedBox(
+                width: double.infinity,
+                height: 55,
+                child: ElevatedButton.icon(
+                  onPressed: _isSyncing ? null : _syncToCloud,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF11B5AE),
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: _isSyncing
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        )
+                      : const Icon(Icons.cloud_upload),
+                  label: Text(
+                    _isSyncing ? "Syncing..." : "Sync to Cloud",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 15),
+
