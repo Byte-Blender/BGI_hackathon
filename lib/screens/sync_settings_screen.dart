@@ -304,3 +304,83 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
               ),
               const SizedBox(height: 15),
 
+              // Restore Button
+              SizedBox(
+                width: double.infinity,
+                height: 55,
+                child: ElevatedButton.icon(
+                  onPressed: _isSyncing ? null : _restoreFromCloud,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: _isSyncing
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        )
+                      : const Icon(Icons.cloud_download),
+                  label: Text(
+                    _isSyncing ? "Restoring..." : "Restore from Cloud",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 30),
+
+              // Info Card
+              Card(
+                color: Colors.blue.shade50,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "ℹ️ How It Works",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF11B5AE),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        "• Medicines are automatically synced to cloud when added/edited\n"
+                        "• Tap 'Sync to Cloud' to manually backup all medicines\n"
+                        "• Tap 'Restore from Cloud' to download medicines from cloud\n"
+                        "• Data is stored securely under your user account\n"
+                        "• Cloud sync requires active internet connection",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.black87,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
