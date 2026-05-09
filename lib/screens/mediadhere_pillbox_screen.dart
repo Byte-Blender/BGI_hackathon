@@ -415,3 +415,13 @@ class _MediAdherePillboxScreenState extends State<MediAdherePillboxScreen> {
   }
 }
 
+// MEDICINE COMPARTMENT WIDGET
+class MedicineCompartment extends StatelessWidget {
+  final String medicineName;
+  final String dosage;
+  final String frequency;
+  final String times;
+  final int compartmentNumber;
+  final String takenStatus;
+  final Function(String) formatTimeForDisplay;
+
