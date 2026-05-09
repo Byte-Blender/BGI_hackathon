@@ -619,3 +619,71 @@ void applySchedule() {
 }
 
 
+// =======================================================
+// ALERT ON
+// =======================================================
+
+void triggerAlert(
+  MedicineSchedule& item,
+  int slotIndex
+) {
+
+  item.activeAlert = true;
+
+  item.activeSlot = slotIndex;
+
+  item.activeAlertStartMs = millis();
+
+  Serial.printf(
+    "ALERT -> Medicine %d (%s)\n",
+    item.id,
+    item.name
+  );
+}
+
+
+// =======================================================
+// ALERT OFF
+// =======================================================
+
+void deactivateAlert(MedicineSchedule& item) {
+
+  item.activeAlert = false;
+
+  item.activeSlot = -1;
+
+  item.activeAlertStartMs = 0;
+}
+
+
+// =======================================================
+// APP STATE
+// =======================================================
+
+void applyAppDrivenState() {
+
+  for (int i = 0; i < medicineCount; i++) {
+
+    MedicineSchedule& item =
+      schedules[i];
+
+    if (!item.activeAlert) {
+      continue;
+    }
+
+    bool appMarkedTaken =
+      strcmp(item.takenStatus, "taken") == 0;
+
+    if (appMarkedTaken) {
+
+      Serial.printf(
+        "Medicine already taken -> %d\n",
+        item.id
+      );
+
+      deactivateAlert(item);
+    }
+  }
+}
+
+
