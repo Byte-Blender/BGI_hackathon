@@ -59,3 +59,45 @@ class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
     }
   }
 
+  void _setupRealtimeListener() {
+    // Listen to real-time medicine changes for the owner
+    _medicinesStream = CloudSyncService.instance.medicinesStreamForUser(widget.ownerId);
+    
+    _medicinesStream.listen((snapshot) {
+      setState(() {
+        medicines = List<Map<String, dynamic>>.from(snapshot ?? []);
+        isLoading = false;
+      });
+
+      // Check for upcoming alarms and notify caretaker
+      _checkForUpcomingAlarms();
+    }, onError: (e) {
+      print('Error listening to medicines: $e');
+      setState(() {
+        isLoading = false;
+      });
+    });
+  }
+
+  void _checkForUpcomingAlarms() {
+    final now = DateTime.now();
+
+    for (final medicine in medicines) {
+      final timesList = medicine['times'].toString().split(',').map((e) => e.trim()).toList();
+
+      for (final timeStr in timesList) {
+        try {
+          final alarmTime = _parseTime(timeStr);
+          final diff = alarmTime.difference(now).inMinutes;
+
+          // Notify if alarm is within the next 5 minutes or just passed
+          if (diff >= -2 && diff <= 5) {
+            _showAlarmNotification(medicine['name'], medicine['dosage'], timeStr);
+          }
+        } catch (e) {
+          print('Error parsing alarm time: $e');
+        }
+      }
+    }
+  }
+
