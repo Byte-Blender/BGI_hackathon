@@ -687,3 +687,67 @@ void applyAppDrivenState() {
 }
 
 
+// =======================================================
+// TIMEOUT
+// =======================================================
+
+void applyAlertTimeouts() {
+
+  unsigned long timeoutMs =
+    (unsigned long)
+    AUTO_NOT_TAKEN_MINUTES *
+    60UL *
+    1000UL;
+
+  for (int i = 0; i < medicineCount; i++) {
+
+    MedicineSchedule& item =
+      schedules[i];
+
+    if (!item.activeAlert) {
+      continue;
+    }
+
+    if (
+      millis() -
+      item.activeAlertStartMs >= timeoutMs
+    ) {
+
+      Serial.printf(
+        "Timeout -> Medicine %d\n",
+        item.id
+      );
+
+      firestoreClient.updateMedicineStatus(
+        item.id,
+        "not taken"
+      );
+
+      deactivateAlert(item);
+    }
+  }
+}
+
+
+// =======================================================
+// PRINT
+// =======================================================
+
+void printScheduleSummary() {
+
+  Serial.println("---- Schedule ----");
+
+  for (int i = 0; i < medicineCount; i++) {
+
+    MedicineSchedule& item =
+      schedules[i];
+
+    Serial.printf(
+      "Medicine %d | %s\n",
+      item.id,
+      item.name
+    );
+  }
+
+  Serial.println("------------------");
+}
