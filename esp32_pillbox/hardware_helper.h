@@ -185,3 +185,82 @@ public:
   }
 };
 
+// ========================================
+// Medication Reminder Timer
+// ========================================
+class MedicationReminder {
+private:
+  int hour;
+  int minute;
+  bool alerted;
+  const int CHECK_INTERVAL = 60000;  // Check every minute
+  unsigned long lastCheck;
+
+public:
+  MedicationReminder(int h, int m) : hour(h), minute(m), alerted(false), lastCheck(0) {}
+
+  // Check if it's time for medication
+  bool isTimeForMedication() {
+    if (millis() - lastCheck < CHECK_INTERVAL) {
+      return false;
+    }
+    lastCheck = millis();
+
+    // Get current time (requires NTP sync)
+    time_t now = time(nullptr);
+    struct tm* timeinfo = localtime(&now);
+
+    if (timeinfo->tm_hour == hour && timeinfo->tm_min == minute) {
+      if (!alerted) {
+        alerted = true;
+        return true;
+      }
+    } else if (timeinfo->tm_min != minute) {
+      alerted = false;
+    }
+
+    return false;
+  }
+
+  int getHour() { return hour; }
+  int getMinute() { return minute; }
+};
+
+// ========================================
+// EXAMPLE USAGE IN MAIN SKETCH
+// ========================================
+
+/*
+// In global scope:
+CompartmentSensor compartment1(32, 1, 1);  // Pin 32, Medicine ID 1, Compartment 1
+Button confirmButton(12);
+AlertSystem alerts(13, 2);  // Buzzer on pin 13, LED on pin 2
+
+// In setup():
+void setup() {
+  // ... existing code ...
+  alerts.beepPattern(2);  // Welcome beep
+}
+
+// In loop():
+void loop() {
+  // Check compartment sensors
+  if (compartment1.wasOpened()) {
+    Serial.println("💊 Compartment 1 opened!");
+    alerts.beepPattern(3);
+    alerts.blink(2);
+  }
+
+  // Check confirm button
+  if (confirmButton.wasPressed()) {
+    Serial.println("✓ Confirm button pressed!");
+    alerts.beep(200);
+    handleMedicineDispensed(1, 1);
+  }
+
+  // Check medication time
+  // ... existing code ...
+}
+*/
+
+#endif // HARDWARE_HELPER_H
