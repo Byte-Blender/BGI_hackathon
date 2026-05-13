@@ -101,3 +101,39 @@ class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
     }
   }
 
+  void _showAlarmNotification(String medicineName, String dosage, String time) {
+    // Show toast-like notification to caretaker
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Patient Alert: $medicineName ($dosage) at $time'),
+          backgroundColor: const Color(0xFF11B5AE),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
+
+    // Also send system notification
+    NotificationService.instance.showMedicineNotification(
+      id: medicineName.hashCode,
+      title: 'Patient Alarm: $medicineName',
+      body: '$medicineName ($dosage) - Scheduled at $time',
+    );
+  }
+
+  void _setupHistoryStreamListener() {
+    // Listen to real-time medicine history changes for the patient
+    _historyStream = CloudSyncService.instance.medicineHistoryStreamForUser(widget.ownerId);
+  }
+
+  String _formatDate(DateTime dateTime) {
+    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year}';
+  }
+
+  String _formatClock(DateTime dateTime) {
+    final hour = dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12;
+    final minute = dateTime.minute.toString().padLeft(2, '0');
+    final period = dateTime.hour >= 12 ? 'PM' : 'AM';
+    return '$hour:$minute $period';
+  }
+
