@@ -200,3 +200,69 @@ If connecting this code to a different Firebase project, regenerate
 `firebase_options.dart` and the platform Firebase configuration instead of
 editing only the project ID.
 
+## Firebase and Firestore setup
+
+1. Create or select the Firebase project configured by the repository (`bgi--login` by default).
+2. Enable Authentication and the Email/Password provider.
+3. Create a Cloud Firestore database.
+4. Install and authenticate the Firebase CLI:
+
+	 ```bash
+	 npm install -g firebase-tools
+	 firebase login
+	 firebase use --add
+	 ```
+
+	 Select project `bgi--login` when prompted.
+
+5. Deploy the repository rules:
+
+	 ```bash
+	 firebase deploy --only firestore:rules
+	 ```
+
+More focused Firestore notes are available in [FIRESTORE_SETUP.md](FIRESTORE_SETUP.md).
+
+### Security warning
+
+The current rules allow unrestricted read and write access to the `medicines`
+and `medicine_history` subcollections to support development and ESP32 REST
+requests. This is not suitable for production. The comments in
+[firestore.rules](firestore.rules) describe device validation, but the current
+rules do not actually enforce it. Harden the rules and add authenticated device
+access before deploying a real patient-data system.
+
+## Configure and upload the ESP32
+
+The short path is documented in [esp32_pillbox/QUICKSTART.md](esp32_pillbox/QUICKSTART.md);
+the full firmware notes are in [esp32_pillbox/README.md](esp32_pillbox/README.md).
+
+1. Install Arduino IDE and the ESP32 board package from Espressif.
+2. Install ArduinoJson, Adafruit MPU6050, and Adafruit Unified Sensor through the Library Manager.
+3. Open [esp32_pillbox/config.h](esp32_pillbox/config.h) and set:
+
+	 ```cpp
+	 #define WIFI_SSID "your_wifi_name"
+	 #define WIFI_PASSWORD "your_wifi_password"
+	 #define FIREBASE_API_KEY "your_web_api_key"
+	 #define FIREBASE_PROJECT_ID "bgi--login"
+	 #define USER_ID "firebase_user_uid"
+	 #define DEVICE_ID "pillbox_001"
+	 ```
+
+4. Add `linkedDeviceId` with the same value as `DEVICE_ID` to each medicine at
+	 `users/{USER_ID}/medicines/{medicineId}` in Firestore.
+5. Open [esp32_pillbox/esp32_pillbox.ino](esp32_pillbox/esp32_pillbox.ino), select
+	 the correct ESP32 board and serial port, and upload it.
+6. Open Serial Monitor at `115200` baud. A successful startup connects to Wi-Fi,
+	 initializes the Firestore client, and reports the synchronized medicines.
+
+The active MPU6050 flow considers pitch or roll above 30 degrees a dispensing
+gesture and marks an active alert as `not taken` after 15 minutes. The device
+polls Firestore approximately once per second by default. Verify the actual
+hardware wiring and adjust the sketch before relying on those defaults.
+
+Never commit Wi-Fi passwords or production credentials. The ESP32 uses a Firebase
+API key and unauthenticated REST requests, so this integration needs a secure
+backend/device-authentication design before production use.
+
