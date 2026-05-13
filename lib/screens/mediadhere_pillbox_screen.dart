@@ -425,3 +425,14 @@ class MedicineCompartment extends StatelessWidget {
   final String takenStatus;
   final Function(String) formatTimeForDisplay;
 
+  const MedicineCompartment({
+    super.key,
+    required this.medicineName,
+    required this.dosage,
+    required this.frequency,
+    required this.times,
+    required this.compartmentNumber,
+    required this.takenStatus,
+    required this.formatTimeForDisplay,
+  });
+
