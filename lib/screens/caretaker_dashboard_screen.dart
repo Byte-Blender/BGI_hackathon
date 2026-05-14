@@ -238,3 +238,37 @@ class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
     );
   }
 
+  Widget _buildMedicinesTab() {
+    return isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : medicines.isEmpty
+            ? const Center(child: Text('No medicines found for this patient'))
+            : ListView.builder(
+                itemCount: medicines.length,
+                itemBuilder: (context, index) {
+                  final m = medicines[index];
+                  return Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: ListTile(
+                      title: Text(m['name'] ?? 'Unknown'),
+                      subtitle: Text('${m['dosage'] ?? ''} • ${m['times'] ?? ''}'),
+                    ),
+                  );
+                },
+              );
+  }
+
+  Widget _buildHistoryTab() {
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _historyStream,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Error loading history: ${snapshot.error}'),
+          );
+        }
+
