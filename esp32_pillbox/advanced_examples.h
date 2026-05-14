@@ -173,3 +173,96 @@ StoredConfig loadConfigFromEEPROM() {
 // EXAMPLE 5: Low Power Sleep Mode
 // ========================================
 
+/*
+void enterLowPowerMode(unsigned long sleepDurationMs) {
+  Serial.printf("💤 Entering sleep mode for %lu ms\n", sleepDurationMs);
+  
+  // Disable WiFi
+  WiFi.disconnect(true);  // true = turn off radio
+  
+  // Configure sleep
+  esp_sleep_enable_timer_wakeup(sleepDurationMs * 1000);
+  
+  // Go to sleep
+  esp_light_sleep_start();
+  
+  Serial.println("⏰ Woke up from sleep");
+  
+  // Reconnect WiFi
+  connectToWiFi();
+}
+
+// Use in loop:
+// After sync, if battery is low:
+// enterLowPowerMode(60000);  // Sleep for 60 seconds
+*/
+
+// ========================================
+// EXAMPLE 6: Data Logging to SD Card
+// ========================================
+
+/*
+#include <SD.h>
+
+const int SD_CS_PIN = 5;
+File dataLog;
+
+void initSDCard() {
+  if (!SD.begin(SD_CS_PIN)) {
+    Serial.println("✗ SD Card initialization failed");
+    return;
+  }
+  Serial.println("✓ SD Card ready");
+}
+
+void logToSDCard(const String& message) {
+  dataLog = SD.open("/mediadhere.log", FILE_APPEND);
+  
+  if (dataLog) {
+    time_t now = time(nullptr);
+    dataLog.printf("[%s] %s\n", ctime(&now), message.c_str());
+    dataLog.close();
+  } else {
+    Serial.println("✗ Failed to open log file");
+  }
+}
+
+// Use:
+// logToSDCard("Medicine dispensed: Aspirin at 08:00 AM");
+*/
+
+// ========================================
+// EXAMPLE 7: OTA (Over-The-Air) Updates
+// ========================================
+
+/*
+#include <ArduinoOTA.h>
+
+void setupOTA() {
+  ArduinoOTA.setHostname("mediadhere-pillbox");
+  
+  ArduinoOTA.onStart([]() {
+    String type = (ArduinoOTA.getCommand() == U_FLASH) ? "FLASH" : "SPIFFS";
+    Serial.println("OTA Update Starting: " + type);
+  });
+  
+  ArduinoOTA.onEnd([]() {
+    Serial.println("\nOTA Update Complete!");
+  });
+  
+  ArduinoOTA.onError([](ota_error_t error) {
+    Serial.printf("OTA Error[%u]: ", error);
+    if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
+    else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
+    else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
+    else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
+    else if (error == OTA_END_ERROR) Serial.println("End Failed");
+  });
+  
+  ArduinoOTA.begin();
+}
+
+// In loop:
+// ArduinoOTA.handle();
+*/
+
