@@ -32,3 +32,36 @@ class _CaretakerSelectOwnerScreenState
             );
           }
 
+          final owners = snapshot.data ?? const <Map<String, String>>[];
+
+          if (owners.isEmpty) {
+            return const Center(child: Text('No patients available'));
+          }
+
+          return ListView.builder(
+            itemCount: owners.length,
+            itemBuilder: (context, index) {
+              final owner = owners[index];
+              return ListTile(
+                leading: const Icon(Icons.person),
+                title: Text(owner['email'] ?? owner['uid']!),
+                subtitle: Text(owner['uid'] ?? ''),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CaretakerDashboardScreen(
+                        ownerId: owner['uid']!,
+                        ownerEmail: owner['email'] ?? '',
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
