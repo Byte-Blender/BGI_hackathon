@@ -76,3 +76,80 @@ This ESP32 code enables a smart pillbox to:
 2. Find your user in the list
 3. Copy their **UID** (long string like `abc123def456...`)
 
+### Step 3: Update `config.h`
+
+Replace the placeholder values:
+
+```cpp
+// WiFi Configuration
+#define WIFI_SSID "your_wifi_name"
+#define WIFI_PASSWORD "your_wifi_password"
+
+// Firebase Configuration
+#define FIREBASE_API_KEY "AIzaSy..."  // Your API key
+#define FIREBASE_PROJECT_ID "bgi--login"  // Keep as is
+
+// Firestore User Configuration
+#define USER_ID "abc123def456..."  // User's Firebase UID
+
+// Device Configuration
+#define DEVICE_ID "pillbox_001"  // Must match linkedDeviceId in medicines
+```
+
+**Important:** Store sensitive credentials securely. Never commit API keys to public repositories.
+
+---
+
+## 💊 Linking Medicines to Device
+
+Before running the ESP32, update your medicines in the Flutter app to link them to this device.
+
+### Option 1: Update via Flutter App
+Add a device linking feature in the medicines screen to set `linkedDeviceId`.
+
+### Option 2: Update via Firebase Console
+1. Firebase Console → Firestore Database
+2. Navigate to: `users/{userId}/medicines/{medicineId}`
+3. Add field: `linkedDeviceId` = `"pillbox_001"` (matches your DEVICE_ID)
+
+---
+
+## 🚀 Upload to ESP32
+
+### Step 1: Connect ESP32
+- Plug in ESP32 via Micro USB cable
+- Wait for driver installation
+
+### Step 2: Select Port
+- Tools → Port → Select your ESP32's COM port
+- (Windows: COM3, COM4, etc. | Mac/Linux: /dev/ttyUSB0, etc.)
+
+### Step 3: Upload Code
+- Sketch → Upload (or Ctrl+U)
+- Wait for compilation and upload to complete
+- You should see: `Hash of data verified.` message
+
+### Step 4: Monitor Serial Output
+- Tools → Serial Monitor
+- Set Baud Rate: **115200**
+- Watch the startup messages
+
+---
+
+## 📡 What the Code Does
+
+### Startup Sequence
+```
+1. Initialize Serial communication
+2. Connect to WiFi
+3. Initialize Firestore client
+4. Fetch medicines from cloud
+5. Display medicine list
+6. Start periodic sync (every 60 seconds)
+```
+
+### Periodic Sync
+- Every 60 seconds, fetch latest medicines from Firestore
+- Update display with current status
+- Check for any changes from the Flutter app
+
