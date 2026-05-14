@@ -436,3 +436,7 @@ class MedicineCompartment extends StatelessWidget {
     required this.formatTimeForDisplay,
   });
 
+  @override
+  Widget build(BuildContext context) {
+    final timesList = times.split(',').map((e) => e.trim()).toList();
+
