@@ -153,3 +153,92 @@ Add a device linking feature in the medicines screen to set `linkedDeviceId`.
 - Update display with current status
 - Check for any changes from the Flutter app
 
+### Medicine Dispensed (Example)
+- Sensor detects compartment opening
+- Call: `handleMedicineDispensed(medicineId, compartmentNumber)`
+- Updates medicine status in Firestore
+- Creates history entry
+
+---
+
+## 💻 Serial Monitor Output Example
+
+```
+╔════════════════════════════════════════════╗
+║   MediAdhere ESP32 Pillbox Controller      ║
+║         Firestore REST API v1.0            ║
+╚════════════════════════════════════════════╝
+
+📡 Connecting to WiFi: MyWiFi
+.................................
+✓ Connected to WiFi
+  IP Address: 192.168.1.100
+
+✓ Firestore client initialized
+  Project: bgi--login
+  User ID: abc123def456
+  Device ID: pillbox_001
+
+🔄 Fetching medicines from Firestore...
+  ✓ Loaded: Aspirin (500mg) - Status: not taken - Compartment: 1
+  ✓ Loaded: Vitamin D (1000 IU) - Status: taken - Compartment: 2
+
+✓ Synced 2 medicines successfully
+
+╔══════════════════════════════════════════════════╗
+║           CURRENT MEDICINE STATUS                ║
+╠══════════════════════════════════════════════════╣
+║ [1] Aspirin - 500mg (not taken)             ⏳        ║
+║ [2] Vitamin D - 1000 IU (taken)              ✓        ║
+╚══════════════════════════════════════════════════╝
+
+✓ Setup complete. Device ready.
+═════════════════════════════════════════════
+```
+
+---
+
+## 🔌 Hardware Integration Examples
+
+### Detect Compartment Opening
+```cpp
+void setup() {
+  pinMode(COMPARTMENT_1_PIN, INPUT);
+}
+
+void loop() {
+  if (digitalRead(COMPARTMENT_1_PIN) == HIGH) {
+    handleMedicineDispensed(1, 1);  // Medicine ID 1, Compartment 1
+  }
+}
+```
+
+### Button to Mark Medicine Taken
+```cpp
+void setup() {
+  pinMode(CONFIRM_BUTTON_PIN, INPUT_PULLUP);
+}
+
+void loop() {
+  if (digitalRead(CONFIRM_BUTTON_PIN) == LOW) {
+    handleMedicineDispensed(currentMedicineId, currentCompartment);
+    delay(500);  // Debounce
+  }
+}
+```
+
+### Buzzer Alert for Medication Time
+```cpp
+void setup() {
+  pinMode(BUZZER_PIN, OUTPUT);
+}
+
+void alert() {
+  digitalWrite(BUZZER_PIN, HIGH);
+  delay(500);
+  digitalWrite(BUZZER_PIN, LOW);
+}
+```
+
+---
+
