@@ -312,3 +312,101 @@ class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
                 ? 'Unknown'
                 : '${_formatDate(scheduledDateTime)} • ${_formatClock(scheduledDateTime)}';
 
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: status == 'taken'
+                              ? Colors.green.shade50
+                              : Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          status == 'taken' ? Icons.check_circle : Icons.cancel,
+                          color: status == 'taken' ? Colors.green : Colors.red,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry['medicineName']?.toString() ?? 'Medicine',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              entry['dosage']?.toString() ?? '',
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Chip(
+                        label: Text(
+                          status.toUpperCase(),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        backgroundColor: status == 'taken'
+                            ? Colors.green.shade50
+                            : Colors.red.shade50,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _HistoryBadge(label: 'Scheduled', value: scheduledLabel),
+                      _HistoryBadge(label: 'Actioned', value: actionLabel),
+                      _HistoryBadge(
+                        label: 'Compartment',
+                        value: entry['compartmentNumber']?.toString() == '0'
+                            ? 'Not assigned'
+                            : 'Box ${entry['compartmentNumber']}',
+                      ),
+                      _HistoryBadge(
+                        label: 'Snoozes',
+                        value: entry['snoozeCount']?.toString() ?? '0',
+                      ),
+                    ],
+                  ),
+                  if ((entry['notes']?.toString() ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Notes: ${entry['notes']}',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
