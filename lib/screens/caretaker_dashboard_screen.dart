@@ -272,3 +272,43 @@ class _CaretakerDashboardScreenState extends State<CaretakerDashboardScreen> {
           );
         }
 
+        final history = snapshot.data ?? [];
+        if (history.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.history,
+                  size: 80,
+                  color: Colors.grey.shade300,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'No history yet',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: history.length,
+          itemBuilder: (context, index) {
+            final entry = history[index];
+            final status = (entry['status']?.toString() ?? 'not taken').toLowerCase();
+            final actionDateTime = DateTime.tryParse(entry['actionDateTime']?.toString() ?? '');
+            final scheduledDateTime = DateTime.tryParse(entry['scheduledDateTime']?.toString() ?? '');
+            final actionLabel = actionDateTime == null
+                ? 'Unknown time'
+                : '${_formatDate(actionDateTime)} • ${_formatClock(actionDateTime)}';
+            final scheduledLabel = scheduledDateTime == null
+                ? 'Unknown'
+                : '${_formatDate(scheduledDateTime)} • ${_formatClock(scheduledDateTime)}';
+
