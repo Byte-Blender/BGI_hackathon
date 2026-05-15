@@ -266,3 +266,91 @@ void setupOTA() {
 // ArduinoOTA.handle();
 */
 
+// ========================================
+// EXAMPLE 8: Memory Management
+// ========================================
+
+/*
+void printMemoryUsage() {
+  Serial.printf("📊 Memory Stats:\n");
+  Serial.printf("  Free Heap: %d bytes\n", ESP.getFreeHeap());
+  Serial.printf("  Total Heap: %d bytes\n", ESP.getHeapSize());
+  Serial.printf("  Heap Fragmentation: %d%%\n", 100 - (ESP.getFreeHeap() * 100) / ESP.getHeapSize());
+}
+
+// Call periodically:
+// if (millis() % 60000 == 0) printMemoryUsage();
+
+// Use StaticJsonDocument for predictable memory usage
+// StaticJsonDocument<2048> doc;  // Fixed size at compile time
+*/
+
+// ========================================
+// EXAMPLE 9: HTTPS Certificate Validation
+// ========================================
+
+/*
+#include <WiFiClientSecure.h>
+
+// Firebase's SSL certificate fingerprint
+const char* SSL_FINGERPRINT = "77 00 54 2D DA E7 D8 03 27 31 23 99 EB 6D E7 CE";
+
+bool verifyCertificate() {
+  WiFiClientSecure client;
+  client.setInsecure();  // For testing only!
+  
+  if (!client.connect("firestore.googleapis.com", 443)) {
+    Serial.println("✗ Certificate verification failed");
+    return false;
+  }
+  
+  Serial.println("✓ Secure connection established");
+  return true;
+}
+
+// Better: Use fingerprint verification
+// client.setFingerprint(SSL_FINGERPRINT);
+*/
+
+// ========================================
+// EXAMPLE 10: Graceful Degradation
+// ========================================
+
+/*
+struct MedicineCache {
+  JsonDocument doc;
+  unsigned long timestamp;
+  bool isValid();
+};
+
+bool MedicineCache::isValid() {
+  // Cache valid for 30 minutes
+  return (millis() - timestamp) < 1800000;
+}
+
+MedicineCache cache;
+
+String getMedicinesWithFallback(FirestoreClient& client) {
+  String response = client.getMedicines();
+  
+  if (response.length() > 0) {
+    // Update cache
+    deserializeJson(cache.doc, response);
+    cache.timestamp = millis();
+    return response;
+  }
+  
+  // Fallback to cached data if fresh fetch fails
+  if (cache.isValid()) {
+    Serial.println("⚠ Using cached medicine data");
+    String cached;
+    serializeJson(cache.doc, cached);
+    return cached;
+  }
+  
+  Serial.println("✗ No fresh data and cache expired");
+  return "";
+}
+*/
+
+#endif // ADVANCED_EXAMPLES_H
