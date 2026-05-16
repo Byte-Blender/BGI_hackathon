@@ -81,3 +81,86 @@ Then:
 
 ---
 
+## 🔗 Add Hardware (Optional)
+
+### Detect Compartment Opening
+```cpp
+#define COMPARTMENT_1_PIN 32
+
+void loop() {
+  if (digitalRead(COMPARTMENT_1_PIN) == HIGH) {
+    handleMedicineDispensed(1, 1);
+  }
+}
+```
+
+### Add Buzzer Alert
+```cpp
+#define BUZZER_PIN 13
+
+void setup() {
+  pinMode(BUZZER_PIN, OUTPUT);
+}
+
+void handleMedicineDispensed(int id, int comp) {
+  digitalWrite(BUZZER_PIN, HIGH);
+  delay(500);
+  digitalWrite(BUZZER_PIN, LOW);
+  // ... rest of code ...
+}
+```
+
+### Use Helper Classes
+Include `hardware_helper.h` for pre-built classes for sensors, buttons, and alerts.
+
+---
+
+## 📁 File Structure
+
+```
+esp32_pillbox/
+├── esp32_pillbox.ino          ← Main code (upload this)
+├── config.h                   ← Your settings (EDIT THIS!)
+├── firestore_client.h         ← Firestore REST API client
+├── hardware_helper.h          ← Optional hardware helpers
+├── README.md                  ← Full documentation
+└── QUICKSTART.md             ← This file
+```
+
+---
+
+## ✅ Checklist
+
+- [ ] Arduino IDE installed
+- [ ] ESP32 board support added
+- [ ] ArduinoJson library installed
+- [ ] config.h updated with credentials
+- [ ] Medicines linked to device in Firestore
+- [ ] ESP32 connected to computer
+- [ ] Correct board & port selected
+- [ ] Code uploaded successfully
+- [ ] Serial Monitor shows success
+
+---
+
+## 📞 Next Steps
+
+1. ✅ Verify basic sync works
+2. 🔌 Connect hardware sensors (optional)
+3. 🧪 Test medicine dispensing
+4. 📱 Check status updates in Flutter app
+5. 🔒 Secure API key for production
+
+---
+
+## 📚 Full Resources
+
+- **README.md** - Complete documentation
+- **config.h** - All configuration options
+- **esp32_pillbox.ino** - Main program with examples
+- **firestore_client.h** - REST API client code
+- **hardware_helper.h** - Sensor & button helpers
+
+---
+
+**Happy coding! 🎉**
