@@ -242,3 +242,77 @@ void alert() {
 
 ---
 
+## 🐛 Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| **WiFi won't connect** | Check SSID/password in config.h |
+| **Firestore requests fail** | Verify API key and project ID |
+| **"Missing config params"** | Ensure all required fields in config.h are filled |
+| **JSON parse error** | Check Firestore response format |
+| **Device appears offline** | Check WiFi connection in Serial Monitor |
+| **Can't upload to ESP32** | Install CH340 drivers (for some boards) |
+
+---
+
+## 📊 REST API Endpoints Used
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| **GET** | `/v1/projects/{id}/databases/(default)/documents/users/{userId}/medicines` | Fetch all medicines |
+| **GET** | `/v1/projects/{id}/databases/(default)/documents/users/{userId}/medicines/{medicineId}` | Fetch single medicine |
+| **PATCH** | `/v1/projects/{id}/databases/(default)/documents/users/{userId}/medicines/{medicineId}` | Update medicine status |
+| **POST** | `/v1/projects/{id}/databases/(default)/documents/users/{userId}/medicine_history` | Create history entry |
+
+---
+
+## 🔒 Security Notes
+
+1. **API Key Exposure**: This code uses an API key. In production, consider:
+   - Using a backend server instead
+   - Implementing IP whitelist in Firebase
+   - Rotating API keys regularly
+
+2. **linkedDeviceId Validation**: Firestore rules verify the device ID to prevent unauthorized access
+
+3. **WiFi Credentials**: Store in config.h (not ideal for production):
+   - Use EEPROM to store credentials
+   - Implement WiFi provisioning mode
+   - Or use a configuration server
+
+---
+
+## 🆘 Getting Help
+
+If you encounter issues:
+1. Check Serial Monitor output (115200 baud)
+2. Verify all config.h values
+3. Ensure medicines have `linkedDeviceId` matching DEVICE_ID
+4. Check Firebase Console for permission errors
+
+---
+
+## 📝 Next Steps
+
+1. ✓ Upload code to ESP32
+2. ✓ Verify medicines are linked to device
+3. ✓ Test WiFi connectivity
+4. ✓ Sync medicines from cloud
+5. ✓ Test medicine status update
+6. ✓ Add hardware sensors (compartments, buttons)
+7. ✓ Implement alarm/alert logic
+
+---
+
+## 📚 Resources
+
+- [ESP32 Documentation](https://docs.espressif.com/projects/esp-idf/en/latest/)
+- [Arduino JSON Library](https://arduinojson.org/)
+- [Firebase REST API](https://firebase.google.com/docs/firestore/use-rest-api)
+- [Firestore Security Rules](https://firebase.google.com/docs/firestore/security/get-started)
+
+---
+
+**Version**: 1.0  
+**Last Updated**: May 2026  
+**Author**: MediAdhere Development Team
