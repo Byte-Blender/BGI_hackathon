@@ -70,3 +70,95 @@ class DatabaseHelper {
     ''');
   }
 
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        "ALTER TABLE medicines ADD COLUMN compartmentNumber INTEGER NOT NULL DEFAULT 0",
+      );
+      await db.execute(
+        "ALTER TABLE medicines ADD COLUMN takenStatus TEXT NOT NULL DEFAULT 'not taken'",
+      );
+      await db.execute(
+        "ALTER TABLE medicines ADD COLUMN snoozeCount INTEGER NOT NULL DEFAULT 0",
+      );
+    }
+
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS medicine_history (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          medicineId INTEGER NOT NULL,
+          medicineName TEXT NOT NULL,
+          dosage TEXT NOT NULL,
+          compartmentNumber INTEGER NOT NULL DEFAULT 0,
+          scheduledDateTime TEXT NOT NULL,
+          actionDateTime TEXT NOT NULL,
+          status TEXT NOT NULL,
+          snoozeCount INTEGER NOT NULL DEFAULT 0,
+          notes TEXT DEFAULT ''
+        )
+      ''');
+    }
+  }
+
+  Map<String, dynamic> _normalizeMedicine(
+    Map<String, dynamic> medicine, {
+    int? id,
+  }) {
+    final safeMedicine = Map<String, dynamic>.from(medicine);
+    if (id != null) {
+      safeMedicine['id'] = id;
+    }
+
+    safeMedicine['name'] = safeMedicine['name']?.toString() ?? '';
+    safeMedicine['dosage'] = safeMedicine['dosage']?.toString() ?? '';
+    safeMedicine['frequency'] = safeMedicine['frequency']?.toString() ?? '';
+    safeMedicine['times'] = safeMedicine['times']?.toString() ?? '';
+    safeMedicine['notes'] = safeMedicine['notes']?.toString() ?? '';
+    safeMedicine['compartmentNumber'] =
+        int.tryParse(safeMedicine['compartmentNumber']?.toString() ?? '') ?? 0;
+    safeMedicine['takenStatus'] =
+        safeMedicine['takenStatus']?.toString().trim().isNotEmpty == true
+        ? safeMedicine['takenStatus'].toString()
+        : 'not taken';
+    safeMedicine['snoozeCount'] =
+        int.tryParse(safeMedicine['snoozeCount']?.toString() ?? '') ?? 0;
+
+    return safeMedicine;
+  }
+
+  // INSERT MEDICINE (Local + Cloud Sync)
+  Future<int> insertMedicine(Map<String, dynamic> medicine) async {
+    final db = await instance.database;
+
+    // Ensure fields are strings
+    final safeMedicine = _normalizeMedicine(medicine);
+
+    final id = await db.insert('medicines', safeMedicine);
+
+    // Sync to cloud with the assigned ID
+    safeMedicine['id'] = id;
+    await CloudSyncService.instance.syncMedicine(safeMedicine);
+
+    return id;
+  }
+
+  // UPDATE MEDICINE (Local + Cloud Sync)
+  Future<int> updateMedicine(int id, Map<String, dynamic> medicine) async {
+    final db = await instance.database;
+
+    final safeMedicine = _normalizeMedicine(medicine, id: id);
+
+    final result = await db.update(
+      'medicines',
+      safeMedicine,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+
+    // Sync to cloud
+    await CloudSyncService.instance.syncMedicine(safeMedicine);
+
+    return result;
+  }
+
