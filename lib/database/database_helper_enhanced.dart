@@ -162,3 +162,71 @@ class DatabaseHelper {
     return result;
   }
 
+  // GET ALL MEDICINES
+  Future<List<Map<String, dynamic>>> getMedicines() async {
+    final db = await instance.database;
+
+    return await db.query('medicines', orderBy: 'times ASC');
+  }
+
+  Future<List<int>> getAvailableCompartments({int? excludingMedicineId}) async {
+    final medicines = await getMedicines();
+    final occupied = <int>{};
+
+    for (final medicine in medicines) {
+      final medicineId = medicine['id'] as int?;
+      if (excludingMedicineId != null && medicineId == excludingMedicineId) {
+        continue;
+      }
+
+      final compartment =
+          int.tryParse(medicine['compartmentNumber']?.toString() ?? '') ?? 0;
+      if (compartment >= 1 && compartment <= 6) {
+        occupied.add(compartment);
+      }
+    }
+
+    return [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+    ].where((compartment) => !occupied.contains(compartment)).toList();
+  }
+
+  Future<Map<String, dynamic>?> getMedicineByAlarmId(int alarmId) async {
+    final medicines = await getMedicines();
+
+    for (final medicine in medicines) {
+      final medicineId = medicine['id'] as int?;
+      if (medicineId == null) continue;
+
+      final times = medicine['times']
+          .toString()
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      for (int i = 0; i < times.length; i++) {
+        if (medicineId * 1000 + i == alarmId) {
+          return medicine;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> markMedicinePendingForAlarmId(int alarmId) async {
+    final medicine = await getMedicineByAlarmId(alarmId);
+    if (medicine == null) return;
+
+    final id = medicine['id'] as int;
+    final updatedMedicine = Map<String, dynamic>.from(medicine)
+      ..['takenStatus'] = 'not taken'
+      ..['snoozeCount'] = 0;
+    await updateMedicine(id, updatedMedicine);
+  }
+
