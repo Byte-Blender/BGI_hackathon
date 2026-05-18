@@ -385,3 +385,84 @@ class DatabaseHelper {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getMedicineHistoryForDate(
+    DateTime date,
+  ) async {
+    final history = await getMedicineHistory();
+    final dateKey = DateTime(date.year, date.month, date.day);
+
+    return history.where((entry) {
+      final action = DateTime.tryParse(
+        entry['actionDateTime']?.toString() ?? '',
+      );
+      if (action == null) return false;
+      return action.year == dateKey.year &&
+          action.month == dateKey.month &&
+          action.day == dateKey.day;
+    }).toList();
+  }
+
+  // DELETE MEDICINE (Local + Cloud Sync)
+  Future<int> deleteMedicine(int id) async {
+    final db = await instance.database;
+
+    final result = await db.delete(
+      'medicines',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+
+    // Delete from cloud
+    await CloudSyncService.instance.deleteMedicineFromCloud(id);
+
+    return result;
+  }
+
+  // SYNC ALL LOCAL MEDICINES TO CLOUD
+  Future<bool> syncToCloud() async {
+    try {
+      final medicines = await getMedicines();
+      return await CloudSyncService.instance.syncAllMedicines(medicines);
+    } catch (e) {
+      print("✗ Error syncing to cloud: $e");
+      return false;
+    }
+  }
+
+  // RESTORE ALL MEDICINES FROM CLOUD
+  Future<bool> restoreFromCloud() async {
+    try {
+      print("═══ RESTORING FROM CLOUD ═══");
+
+      final medicines = await CloudSyncService.instance.getMedicinesFromCloud();
+
+      if (medicines.isEmpty) {
+        print("No medicines found in cloud");
+        return true;
+      }
+
+      final db = await instance.database;
+
+      // Clear local database
+      await db.delete('medicines');
+
+      // Insert all medicines from cloud
+      for (var medicine in medicines) {
+        await db.insert('medicines', medicine);
+      }
+
+      print("✓ Restored ${medicines.length} medicines from cloud");
+      return true;
+    } catch (e) {
+      print("✗ Error restoring from cloud: $e");
+      return false;
+    }
+  }
+
+  // CLEAR LOCAL DATABASE
+  Future<void> clearLocalDatabase() async {
+    final db = await instance.database;
+    await db.delete('medicines');
+    print("✓ Local database cleared");
+  }
+}
