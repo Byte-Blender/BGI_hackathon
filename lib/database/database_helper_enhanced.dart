@@ -308,3 +308,80 @@ class DatabaseHelper {
     return await db.insert('medicine_history', safeHistory);
   }
 
+  Future<void> recordMedicineHistoryForAlarmId({
+    required int alarmId,
+    required String status,
+  }) async {
+    final lookup = await getMedicineAndTimeByAlarmId(alarmId);
+    if (lookup == null) return;
+
+    final medicine = lookup['medicine'] as Map<String, dynamic>;
+    final scheduledTime = lookup['time']?.toString() ?? '';
+    final now = DateTime.now();
+
+    final historyEntry = {
+      'medicineId': medicine['id'],
+      'medicineName': medicine['name'],
+      'dosage': medicine['dosage'],
+      'compartmentNumber': medicine['compartmentNumber'] ?? 0,
+      'scheduledDateTime': _composeScheduledDateTime(scheduledTime),
+      'actionDateTime': now.toIso8601String(),
+      'status': status,
+      'snoozeCount': medicine['snoozeCount'] ?? 0,
+      'notes': medicine['notes'] ?? '',
+    };
+
+    await insertMedicineHistory(historyEntry);
+    await CloudSyncService.instance.syncMedicineHistory(historyEntry);
+  }
+
+  String _composeScheduledDateTime(String timeString) {
+    final now = DateTime.now();
+    try {
+      final cleaned = timeString.trim().toUpperCase();
+
+      if (!cleaned.contains('AM') && !cleaned.contains('PM')) {
+        final parts = cleaned.split(':');
+        final hour = int.parse(parts[0]);
+        final minute = int.parse(parts[1]);
+        return DateTime(
+          now.year,
+          now.month,
+          now.day,
+          hour,
+          minute,
+        ).toIso8601String();
+      }
+
+      final parts = cleaned.split(' ');
+      if (parts.length < 2) return now.toIso8601String();
+
+      final hm = parts[0].split(':');
+      var hour = int.parse(hm[0]);
+      final minute = int.parse(hm[1]);
+      final period = parts[1].trim();
+
+      if (period == 'PM' && hour != 12) hour += 12;
+      if (period == 'AM' && hour == 12) hour = 0;
+
+      return DateTime(
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      ).toIso8601String();
+    } catch (_) {
+      return now.toIso8601String();
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getMedicineHistory() async {
+    final db = await instance.database;
+
+    return await db.query(
+      'medicine_history',
+      orderBy: 'actionDateTime DESC, id DESC',
+    );
+  }
+
