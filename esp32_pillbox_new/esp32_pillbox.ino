@@ -125,3 +125,128 @@ int medicineCount = 0;
 HistoryEntry historyQueue[HISTORY_QUEUE_SIZE];
 ButtonState buttons[NUM_COMPARTMENTS];
 
+// MPU tilt state
+bool lidOpen = false;
+int tiltCount = 0;
+float lastPitch = 0, lastRoll = 0;
+
+// timers
+unsigned long lastSyncMs = 0;
+unsigned long lastScheduleMs = 0;
+unsigned long lastMpuMs = 0;
+unsigned long lastHeartbeatMs = 0;
+unsigned long lastFlushMs = 0;
+unsigned long flushBackoffMs = 250;
+unsigned long lastWifiAttemptMs = 0;
+unsigned long lastAngleLogMs = 0;
+bool wifiWasDown = false;
+
+// ============================================================
+// Forward declarations
+// ============================================================
+
+void connectToWiFi();
+void ensureWiFi(unsigned long now);
+void syncClockWithNtp();
+void initHardware();
+void selfTest();
+
+bool syncMedicinesFromCloud();
+bool parseTimeTokenToMinute(const String& token, int* minuteOfDay);
+void parseTimesIntoSchedule(const char* times, MedicineSchedule& target);
+void printScheduleSummary();
+
+void applySchedule();
+void triggerAlert(MedicineSchedule& item, int slotMinute, int nowMinute, int nowSecond);
+void resolveDose(MedicineSchedule& item, const char* status, const char* source);
+void applyAlertTimeouts();
+int  activeAlertCount();
+
+void readButtons(unsigned long now);
+void onButtonPressed(int compartment);
+void checkMpuAngle(unsigned long now);
+void onLidOpened();
+
+void updateIndicators(unsigned long now);
+void beepBlocking(int count, int onMs, int offMs);
+
+void queueHistory(const MedicineSchedule& item, const char* status, const char* source);
+void flushPendingWrites(unsigned long now);
+void sendHeartbeatIfDue(unsigned long now);
+
+// ============================================================
+// Small helpers
+// ============================================================
+
+static void copyStr(char* dst, size_t n, const char* src) {
+  if (!src) src = "";
+  strncpy(dst, src, n - 1);
+  dst[n - 1] = '\0';
+}
+
+static void setLed(int index, bool on) {
+  digitalWrite(LED_PINS[index], (LED_ACTIVE_HIGH ? on : !on) ? HIGH : LOW);
+}
+
+static void setBuzzer(bool on) {
+  digitalWrite(BUZZER_PIN, (BUZZER_ACTIVE_HIGH ? on : !on) ? HIGH : LOW);
+}
+
+static bool buttonIsPressed(int index) {
+  int level = digitalRead(BUTTON_PINS[index]);
+  return BUTTON_ACTIVE_LOW ? (level == LOW) : (level == HIGH);
+}
+
+static bool timeIsValid(const struct tm& t) {
+  return t.tm_year >= 124;  // 2024 or later = NTP has synced
+}
+
+// ============================================================
+// SETUP
+// ============================================================
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  Serial.println();
+  Serial.println("====================================");
+  Serial.println(" MediAdhere Smart Pillbox (MPU+LED+BTN)");
+  Serial.println("====================================");
+
+  initHardware();
+  selfTest();
+
+  connectToWiFi();
+  syncClockWithNtp();
+
+  // ----- MPU6050 -----
+  Wire.begin(MPU_SDA_PIN, MPU_SCL_PIN);
+  if (mpu.begin()) {
+    mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
+    mpu.setFilterBandwidth(MPU6050_BAND_21_HZ);
+    mpuOk = true;
+    Serial.println("MPU6050 ready");
+  } else {
+    mpuOk = false;
+    Serial.println("MPU6050 NOT found - lid detection disabled, buttons still work");
+  }
+
+  // ----- Firestore -----
+  if (firestoreClient.init()) {
+    Serial.println("Firestore client ready");
+  } else {
+    Serial.println("Failed to initialize Firestore client");
+  }
+
+  syncMedicinesFromCloud();
+  printScheduleSummary();
+
+  lastSyncMs = millis();
+  lastHeartbeatMs = millis() - HEARTBEAT_INTERVAL_MS;  // send one soon
+}
+
+// ============================================================
+// LOOP
+// ============================================================
+
