@@ -250,3 +250,134 @@ void setup() {
 // LOOP
 // ============================================================
 
+void loop() {
+  unsigned long now = millis();
+
+  ensureWiFi(now);
+  readButtons(now);
+
+  if (now - lastMpuMs >= MPU_SAMPLE_INTERVAL_MS) {
+    lastMpuMs = now;
+    checkMpuAngle(now);
+  }
+
+  if (now - lastScheduleMs >= 1000) {
+    lastScheduleMs = now;
+    applySchedule();
+    applyAlertTimeouts();
+  }
+
+  updateIndicators(now);
+
+  // Cloud -> device sync (faster while an alert is waiting for the app)
+  unsigned long syncInterval =
+    (activeAlertCount() > 0) ? STATUS_POLL_INTERVAL_MS : CLOUD_SYNC_INTERVAL_MS;
+
+  if (WiFi.status() == WL_CONNECTED && now - lastSyncMs >= syncInterval) {
+    lastSyncMs = now;
+    syncMedicinesFromCloud();
+  }
+
+  // Device -> cloud
+  flushPendingWrites(now);
+  sendHeartbeatIfDue(now);
+
+  delay(2);
+}
+
+// ============================================================
+// HARDWARE INIT
+// ============================================================
+
+void initHardware() {
+  for (int i = 0; i < NUM_COMPARTMENTS; i++) {
+    pinMode(LED_PINS[i], OUTPUT);
+    setLed(i, false);
+
+    pinMode(BUTTON_PINS[i], BUTTON_ACTIVE_LOW ? INPUT_PULLUP : INPUT_PULLDOWN);
+    bool p = buttonIsPressed(i);
+    buttons[i].lastRead = p;
+    buttons[i].stable = p;
+    buttons[i].changedMs = 0;
+  }
+
+  pinMode(BUZZER_PIN, OUTPUT);
+  setBuzzer(false);
+}
+
+// Quick power-on check: each LED lights in turn, then one beep.
+void selfTest() {
+  for (int i = 0; i < NUM_COMPARTMENTS; i++) {
+    setLed(i, true);
+    delay(120);
+    setLed(i, false);
+  }
+  beepBlocking(1, 100, 0);
+}
+
+// ============================================================
+// WIFI / NTP
+// ============================================================
+
+void connectToWiFi() {
+  Serial.print("Connecting WiFi: ");
+  Serial.println(WIFI_SSID);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 40) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("Connected. IP: ");
+    Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("WiFi connection failed - running offline, will retry");
+  }
+}
+
+// Non-blocking reconnect so buttons/LEDs/alerts keep working offline.
+void ensureWiFi(unsigned long now) {
+  if (WiFi.status() == WL_CONNECTED) {
+    if (wifiWasDown) {
+      Serial.println("WiFi reconnected");
+      wifiWasDown = false;
+    }
+    return;
+  }
+
+  if (!wifiWasDown) {
+    Serial.println("WiFi lost - running from cached schedule");
+    wifiWasDown = true;
+  }
+
+  if (now - lastWifiAttemptMs >= 10000) {
+    lastWifiAttemptMs = now;
+    WiFi.disconnect();
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  }
+}
+
+void syncClockWithNtp() {
+  configTime(GMT_OFFSET_SECONDS, DAYLIGHT_OFFSET_SECONDS, NTP_SERVER_1, NTP_SERVER_2);
+
+  struct tm timeInfo;
+  if (getLocalTime(&timeInfo, 10000)) {
+    Serial.printf("Time synced: %02d:%02d:%02d\n",
+                  timeInfo.tm_hour, timeInfo.tm_min, timeInfo.tm_sec);
+  } else {
+    Serial.println("NTP sync failed - alerts are paused until time is available");
+  }
+}
+
+// ============================================================
+// BUTTONS
+// ============================================================
+
