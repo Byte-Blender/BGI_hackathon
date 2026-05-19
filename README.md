@@ -266,3 +266,49 @@ Never commit Wi-Fi passwords or production credentials. The ESP32 uses a Firebas
 API key and unauthenticated REST requests, so this integration needs a secure
 backend/device-authentication design before production use.
 
+## Known limitations
+
+- Selected repeat days and start dates are currently UI data; they are not persisted or evaluated by the scheduler.
+- Weekly frequency currently behaves like a daily time.
+- Editing medicine times does not cancel and recreate existing alarms.
+- Deleting a medicine does not cancel its previously scheduled alarms.
+- Alarm callback status updates do not themselves create a history record.
+- Caretaker notifications can repeat while a time remains inside the five-minute monitoring window.
+- iOS does not have the Android notification, full-screen alarm, or background setup used by the main alarm flow.
+- The active ESP32 sketch does not filter fetched medicines by `linkedDeviceId`; it can load all medicines under the configured user.
+- ESP32-generated history currently has incomplete metadata and is not used by the active MPU6050 path in every flow.
+- [lib/database/database_helper_enhanced.dart](lib/database/database_helper_enhanced.dart) is an alternate/duplicate helper and is not imported by the application entry point.
+
+## Repository layout
+
+```text
+lib/
+	main.dart                 App initialization and alarm routing
+	screens/                  Authentication, patient, caretaker, and alarm UI
+	services/                 Alarms, notifications, cloud sync, callbacks
+	database/                 SQLite helpers and migrations
+	firebase_options.dart     Generated Firebase platform configuration
+test/                       Flutter tests
+esp32_pillbox/              Arduino firmware and hardware documentation
+android/, ios/, web/, ...   Flutter platform runners
+firestore.rules             Firestore security rules
+firebase.json               Firebase CLI project configuration
+```
+
+## Testing and development notes
+
+Run `flutter analyze` and `flutter test` after Dart changes. Test alarms on a
+physical Android device when possible because exact alarms, notification
+permissions, battery restrictions, and full-screen intents are platform/device
+behaviors that an emulator may not reproduce accurately.
+
+The default Flutter test in [test/widget_test.dart](test/widget_test.dart) should
+be reviewed as the product evolves; Firebase initialization and platform alarm
+services mean that end-to-end behavior is not covered by widget tests alone.
+
+## Further documentation
+
+- [FIRESTORE_SETUP.md](FIRESTORE_SETUP.md): Firebase CLI and rules deployment notes.
+- [esp32_pillbox/QUICKSTART.md](esp32_pillbox/QUICKSTART.md): fast device setup.
+- [esp32_pillbox/README.md](esp32_pillbox/README.md): firmware and REST integration details.
+- [Flutter documentation](https://docs.flutter.dev/): framework and platform guidance.
