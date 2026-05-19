@@ -485,3 +485,152 @@ void onLidOpened() {
 // FIRESTORE SYNC (merge, never wipes running alerts)
 // ============================================================
 
+bool syncMedicinesFromCloud() {
+  Serial.println("Fetching medicines...");
+
+  String response = firestoreClient.getMedicines();
+  if (response.length() == 0) {
+    Serial.println("Sync failed - keeping cached schedule");
+    return false;
+  }
+
+  // Keep only the fields we use to save RAM
+  StaticJsonDocument<512> filter;
+  filter["documents"][0]["fields"]["id"] = true;
+  filter["documents"][0]["fields"]["name"] = true;
+  filter["documents"][0]["fields"]["dosage"] = true;
+  filter["documents"][0]["fields"]["compartmentNumber"] = true;
+  filter["documents"][0]["fields"]["times"] = true;
+  filter["documents"][0]["fields"]["takenStatus"] = true;
+  filter["documents"][0]["fields"]["linkedDeviceId"] = true;
+
+  DynamicJsonDocument doc(24576);
+  DeserializationError error =
+    deserializeJson(doc, response, DeserializationOption::Filter(filter));
+
+  if (error) {
+    Serial.print("JSON error: ");
+    Serial.println(error.c_str());
+    return false;
+  }
+
+  for (int i = 0; i < medicineCount; i++) {
+    schedules[i].seen = false;
+  }
+
+  JsonArray documents = doc["documents"].as<JsonArray>();
+
+  for (JsonObject docItem : documents) {
+    JsonObject fields = docItem["fields"].as<JsonObject>();
+    if (fields.isNull()) continue;
+
+    // Only take medicines linked to this device (or with no link set)
+    const char* linked = fields["linkedDeviceId"]["stringValue"].as<const char*>();
+    if (linked && linked[0] && strcmp(linked, DEVICE_ID) != 0) continue;
+
+    int id = fields["id"]["integerValue"].as<int>();
+
+    int idx = -1;
+    for (int j = 0; j < medicineCount; j++) {
+      if (schedules[j].id == id) { idx = j; break; }
+    }
+
+    if (idx < 0) {
+      if (medicineCount >= MAX_MEDICINES) continue;
+      idx = medicineCount++;
+      MedicineSchedule& fresh = schedules[idx];
+      memset(&fresh, 0, sizeof(fresh));
+      fresh.id = id;
+      fresh.activeSlotMinute = -1;
+      for (int k = 0; k < MAX_SLOTS_PER_MEDICINE; k++) fresh.firedDayKey[k] = -1;
+    }
+
+    MedicineSchedule& item = schedules[idx];
+    item.seen = true;
+
+    copyStr(item.name, sizeof(item.name), fields["name"]["stringValue"].as<const char*>());
+    copyStr(item.dosage, sizeof(item.dosage), fields["dosage"]["stringValue"].as<const char*>());
+    item.compartment = fields["compartmentNumber"]["integerValue"].as<int>();
+
+    // Don't let an old cloud value overwrite a status we haven't uploaded yet
+    if (!item.pendingStatus) {
+      copyStr(item.takenStatus, sizeof(item.takenStatus),
+              fields["takenStatus"]["stringValue"].as<const char*>());
+    }
+
+    // Marked "taken" from the app while our alert was running
+    if (item.activeAlert && strcmp(item.takenStatus, "taken") == 0) {
+      Serial.printf("Taken in app -> %d (%s)\n", item.id, item.name);
+      item.activeAlert = false;
+      item.activeSlotMinute = -1;
+    }
+
+    // Re-parse times but remember which slots already fired today
+    int oldMinutes[MAX_SLOTS_PER_MEDICINE];
+    int oldFired[MAX_SLOTS_PER_MEDICINE];
+    int oldCount = item.slotCount;
+    memcpy(oldMinutes, item.slotMinutes, sizeof(oldMinutes));
+    memcpy(oldFired, item.firedDayKey, sizeof(oldFired));
+
+    parseTimesIntoSchedule(fields["times"]["stringValue"].as<const char*>(), item);
+
+    for (int s = 0; s < item.slotCount; s++) {
+      for (int o = 0; o < oldCount; o++) {
+        if (oldMinutes[o] == item.slotMinutes[s]) {
+          item.firedDayKey[s] = oldFired[o];
+        }
+      }
+    }
+  }
+
+  // Drop medicines deleted in the app
+  int w = 0;
+  for (int r = 0; r < medicineCount; r++) {
+    if (schedules[r].seen) {
+      if (w != r) schedules[w] = schedules[r];
+      w++;
+    } else {
+      Serial.printf("Removed medicine %d (deleted or unlinked)\n", schedules[r].id);
+    }
+  }
+  medicineCount = w;
+
+  Serial.printf("Medicines loaded: %d\n", medicineCount);
+  return true;
+}
+
+// ============================================================
+// TIME PARSING ("8:00 AM, 2:30 PM, 21:00")
+// ============================================================
+
+bool parseTimeTokenToMinute(const String& rawToken, int* minuteOfDay) {
+  String token = rawToken;
+  token.trim();
+  token.toUpperCase();
+
+  int colon = token.indexOf(':');
+  if (colon <= 0) return false;
+
+  String hourPart = token.substring(0, colon);
+  String minuteTail = token.substring(colon + 1);
+
+  bool hasAm = minuteTail.endsWith("AM");
+  bool hasPm = minuteTail.endsWith("PM");
+
+  int hour = hourPart.toInt();
+  int minute = 0;
+
+  if (hasAm || hasPm) {
+    minute = minuteTail.substring(0, minuteTail.length() - 2).toInt();
+    if (hasAm && hour == 12) hour = 0;
+    if (hasPm && hour != 12) hour += 12;
+  } else {
+    minute = minuteTail.toInt();
+  }
+
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return false;
+
+  *minuteOfDay = hour * 60 + minute;
+  return true;
+}
+
