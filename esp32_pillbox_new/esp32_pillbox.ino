@@ -748,3 +748,144 @@ int activeAlertCount() {
 // LED + BUZZER OUTPUT (derived from alert state every loop)
 // ============================================================
 
+void updateIndicators(unsigned long now) {
+  bool ledOn[NUM_COMPARTMENTS] = { false };
+  bool buzz = false;
+
+  bool blinkPhase = ((now / 500) % 2) == 0;
+  unsigned long ledWindowMs = (unsigned long)ALERT_WINDOW_MINUTES * 60UL * 1000UL;
+  unsigned long buzzWindowMs = (unsigned long)BUZZER_MAX_SECONDS * 1000UL;
+
+  for (int i = 0; i < medicineCount; i++) {
+    MedicineSchedule& item = schedules[i];
+    if (!item.activeAlert) continue;
+
+    unsigned long elapsed = now - item.alertStartMs;
+
+    if (item.compartment >= 1 && item.compartment <= NUM_COMPARTMENTS &&
+        elapsed < ledWindowMs && blinkPhase) {
+      ledOn[item.compartment - 1] = true;
+    }
+
+    if (elapsed < buzzWindowMs) buzz = true;
+  }
+
+  for (int c = 0; c < NUM_COMPARTMENTS; c++) {
+    setLed(c, ledOn[c]);
+  }
+
+  // 200 ms beep every 2 s
+  setBuzzer(buzz && (now % 2000) < 200);
+}
+
+void beepBlocking(int count, int onMs, int offMs) {
+  for (int i = 0; i < count; i++) {
+    setBuzzer(true);
+    delay(onMs);
+    setBuzzer(false);
+    if (offMs > 0) delay(offMs);
+  }
+}
+
+// ============================================================
+// CLOUD WRITES (queued, retried when WiFi returns)
+// ============================================================
+
+void queueHistory(const MedicineSchedule& item, const char* status, const char* source) {
+  int slot = -1;
+  for (int i = 0; i < HISTORY_QUEUE_SIZE; i++) {
+    if (!historyQueue[i].used) { slot = i; break; }
+  }
+  if (slot < 0) {
+    Serial.println("History queue full - dropping oldest entry");
+    slot = 0;
+  }
+
+  HistoryEntry& h = historyQueue[slot];
+  h.used = true;
+  h.medicineId = item.id;
+  copyStr(h.name, sizeof(h.name), item.name);
+  copyStr(h.dosage, sizeof(h.dosage), item.dosage);
+  copyStr(h.status, sizeof(h.status), status);
+  copyStr(h.source, sizeof(h.source), source);
+  h.actionEpoch = time(nullptr);
+  h.scheduledEpoch = item.scheduledEpoch ? item.scheduledEpoch : h.actionEpoch;
+}
+
+// Sends at most ONE request per call so the loop stays responsive.
+void flushPendingWrites(unsigned long now) {
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (now - lastFlushMs < flushBackoffMs) return;
+
+  // 1) medicine status first, so the app updates quickly
+  for (int i = 0; i < medicineCount; i++) {
+    MedicineSchedule& item = schedules[i];
+    if (!item.pendingStatus) continue;
+
+    lastFlushMs = now;
+    if (firestoreClient.updateMedicineStatus(item.id, item.pendingStatusValue)) {
+      item.pendingStatus = false;
+      flushBackoffMs = 250;
+    } else {
+      flushBackoffMs = 10000;
+    }
+    return;
+  }
+
+  // 2) history entries
+  for (int i = 0; i < HISTORY_QUEUE_SIZE; i++) {
+    HistoryEntry& h = historyQueue[i];
+    if (!h.used) continue;
+
+    lastFlushMs = now;
+    bool ok = firestoreClient.createHistoryEntry(
+      h.medicineId, h.name, h.dosage, h.status, h.source,
+      FirestoreClient::isoFromEpoch(h.scheduledEpoch),
+      FirestoreClient::isoFromEpoch(h.actionEpoch));
+
+    if (ok) {
+      h.used = false;
+      flushBackoffMs = 250;
+    } else {
+      flushBackoffMs = 10000;
+    }
+    return;
+  }
+}
+
+void sendHeartbeatIfDue(unsigned long now) {
+#if ENABLE_HEARTBEAT
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (now - lastHeartbeatMs < HEARTBEAT_INTERVAL_MS) return;
+  lastHeartbeatMs = now;
+
+  firestoreClient.sendHeartbeat(
+    WiFi.localIP().toString(),
+    WiFi.RSSI(),
+    medicineCount,
+    mpuOk,
+    activeAlertCount());
+#endif
+}
+
+// ============================================================
+// SERIAL SUMMARY
+// ============================================================
+
+void printScheduleSummary() {
+  Serial.println("---- Schedule ----");
+
+  for (int i = 0; i < medicineCount; i++) {
+    MedicineSchedule& item = schedules[i];
+
+    Serial.printf("[%d] %s %s | compartment %d | %s | ",
+                  item.id, item.name, item.dosage, item.compartment, item.takenStatus);
+
+    for (int s = 0; s < item.slotCount; s++) {
+      Serial.printf("%02d:%02d ", item.slotMinutes[s] / 60, item.slotMinutes[s] % 60);
+    }
+    Serial.println();
+  }
+
+  Serial.println("------------------");
+}
