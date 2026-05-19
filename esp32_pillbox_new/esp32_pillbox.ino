@@ -381,3 +381,107 @@ void syncClockWithNtp() {
 // BUTTONS
 // ============================================================
 
+void readButtons(unsigned long now) {
+  for (int i = 0; i < NUM_COMPARTMENTS; i++) {
+    bool pressed = buttonIsPressed(i);
+
+    if (pressed != buttons[i].lastRead) {
+      buttons[i].lastRead = pressed;
+      buttons[i].changedMs = now;
+    }
+
+    if ((now - buttons[i].changedMs) >= BUTTON_DEBOUNCE_MS &&
+        pressed != buttons[i].stable) {
+      buttons[i].stable = pressed;
+      if (pressed) {
+        onButtonPressed(i + 1);
+      }
+    }
+  }
+}
+
+void onButtonPressed(int compartment) {
+  int resolved = 0;
+
+  for (int i = 0; i < medicineCount; i++) {
+    MedicineSchedule& item = schedules[i];
+    if (item.activeAlert && item.compartment == compartment) {
+      Serial.printf("Button %d -> medicine %d (%s)\n", compartment, item.id, item.name);
+      resolveDose(item, "taken", "button");
+      resolved++;
+    }
+  }
+
+  if (resolved == 0) {
+    Serial.printf("Button %d pressed (no active alert in this compartment)\n", compartment);
+  }
+}
+
+// ============================================================
+// MPU6050 LID DETECTION
+// ============================================================
+
+void checkMpuAngle(unsigned long now) {
+  if (!mpuOk) return;
+
+  sensors_event_t a, g, temp;
+  mpu.getEvent(&a, &g, &temp);
+
+  float Ax = a.acceleration.x - ax_offset;
+  float Ay = a.acceleration.y - ay_offset;
+  float Az = a.acceleration.z - az_offset;
+
+  float pitch = atan(Ay / sqrt(Ax * Ax + Az * Az)) * 180 / PI;
+  float roll  = atan(-Ax / sqrt(Ay * Ay + Az * Az)) * 180 / PI;
+  lastPitch = pitch;
+  lastRoll = roll;
+
+#if DEBUG_ANGLES
+  if (now - lastAngleLogMs >= 1000) {
+    lastAngleLogMs = now;
+    Serial.printf("Pitch: %.1f  Roll: %.1f\n", pitch, roll);
+  }
+#endif
+
+  bool over  = fabs(pitch) > ANGLE_THRESHOLD || fabs(roll) > ANGLE_THRESHOLD;
+  bool inside = fabs(pitch) < ANGLE_RELEASE  && fabs(roll) < ANGLE_RELEASE;
+
+  if (!lidOpen) {
+    if (over) {
+      tiltCount++;
+      if (tiltCount >= TILT_CONFIRM_SAMPLES) {
+        lidOpen = true;
+        onLidOpened();
+      }
+    } else {
+      tiltCount = 0;
+    }
+  } else if (inside) {
+    lidOpen = false;
+    tiltCount = 0;
+    Serial.println("Lid closed / level again");
+  }
+}
+
+void onLidOpened() {
+  int active = activeAlertCount();
+  Serial.printf("Lid opened (pitch %.1f, roll %.1f), active alerts: %d\n",
+                lastPitch, lastRoll, active);
+
+  if (active == 1) {
+    for (int i = 0; i < medicineCount; i++) {
+      if (schedules[i].activeAlert) {
+        resolveDose(schedules[i], "taken", "lid");
+        break;
+      }
+    }
+  } else if (active > 1) {
+    Serial.println("Several medicines due - press each compartment button to confirm");
+    beepBlocking(2, 80, 80);
+  }
+}
+
+// ============================================================
+// FIRESTORE SYNC (merge, never wipes running alerts)
+// ============================================================
+
