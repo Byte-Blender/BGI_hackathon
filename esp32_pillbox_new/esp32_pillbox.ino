@@ -634,3 +634,117 @@ bool parseTimeTokenToMinute(const String& rawToken, int* minuteOfDay) {
   return true;
 }
 
+void parseTimesIntoSchedule(const char* times, MedicineSchedule& target) {
+  String pending = times ? String(times) : String("");
+
+  target.slotCount = 0;
+  for (int k = 0; k < MAX_SLOTS_PER_MEDICINE; k++) target.firedDayKey[k] = -1;
+
+  while (pending.length() > 0 && target.slotCount < MAX_SLOTS_PER_MEDICINE) {
+    int commaIndex = pending.indexOf(',');
+    String token;
+
+    if (commaIndex == -1) {
+      token = pending;
+      pending = "";
+    } else {
+      token = pending.substring(0, commaIndex);
+      pending = pending.substring(commaIndex + 1);
+    }
+
+    int minuteOfDay = -1;
+    if (parseTimeTokenToMinute(token, &minuteOfDay)) {
+      target.slotMinutes[target.slotCount++] = minuteOfDay;
+    }
+  }
+}
+
+// ============================================================
+// SCHEDULER / ALERT STATE
+// ============================================================
+
+void applySchedule() {
+  struct tm timeInfo;
+  if (!getLocalTime(&timeInfo, 50)) return;
+  if (!timeIsValid(timeInfo)) return;
+
+  int nowMinute = timeInfo.tm_hour * 60 + timeInfo.tm_min;
+  int dayKey = timeInfo.tm_year * 1000 + timeInfo.tm_yday;
+
+  for (int i = 0; i < medicineCount; i++) {
+    MedicineSchedule& item = schedules[i];
+
+    for (int s = 0; s < item.slotCount; s++) {
+      int delta = nowMinute - item.slotMinutes[s];
+
+      if (delta >= 0 && delta <= 1 && item.firedDayKey[s] != dayKey) {
+        item.firedDayKey[s] = dayKey;
+        triggerAlert(item, item.slotMinutes[s], nowMinute, timeInfo.tm_sec);
+      }
+    }
+  }
+}
+
+void triggerAlert(MedicineSchedule& item, int slotMinute, int nowMinute, int nowSecond) {
+  item.activeAlert = true;
+  item.activeSlotMinute = slotMinute;
+  item.alertStartMs = millis();
+  item.scheduledEpoch = time(nullptr) - (time_t)(nowMinute - slotMinute) * 60 - nowSecond;
+
+  Serial.printf("ALERT -> Medicine %d (%s) compartment %d\n",
+                item.id, item.name, item.compartment);
+
+  // A leftover "taken" from the previous dose would cancel this alert,
+  // so reset it to "not taken" locally and in the cloud.
+  if (strcmp(item.takenStatus, "taken") == 0) {
+    copyStr(item.takenStatus, sizeof(item.takenStatus), "not taken");
+    copyStr(item.pendingStatusValue, sizeof(item.pendingStatusValue), "not taken");
+    item.pendingStatus = true;
+  }
+}
+
+// Ends an alert, records the outcome locally, queues cloud writes.
+void resolveDose(MedicineSchedule& item, const char* status, const char* source) {
+  copyStr(item.takenStatus, sizeof(item.takenStatus), status);
+  copyStr(item.pendingStatusValue, sizeof(item.pendingStatusValue), status);
+  item.pendingStatus = true;
+
+  queueHistory(item, status, source);
+
+  item.activeAlert = false;
+  item.activeSlotMinute = -1;
+
+  Serial.printf("Medicine %d (%s) -> %s [%s]\n", item.id, item.name, status, source);
+
+  if (strcmp(status, "taken") == 0) {
+    beepBlocking(2, 80, 80);   // confirmation
+  }
+}
+
+void applyAlertTimeouts() {
+  unsigned long timeoutMs = (unsigned long)AUTO_NOT_TAKEN_MINUTES * 60UL * 1000UL;
+  unsigned long now = millis();
+
+  for (int i = 0; i < medicineCount; i++) {
+    MedicineSchedule& item = schedules[i];
+    if (!item.activeAlert) continue;
+
+    if (now - item.alertStartMs >= timeoutMs) {
+      Serial.printf("Timeout -> Medicine %d\n", item.id);
+      resolveDose(item, "not taken", "timeout");
+    }
+  }
+}
+
+int activeAlertCount() {
+  int n = 0;
+  for (int i = 0; i < medicineCount; i++) {
+    if (schedules[i].activeAlert) n++;
+  }
+  return n;
+}
+
+// ============================================================
+// LED + BUZZER OUTPUT (derived from alert state every loop)
+// ============================================================
+
